@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { t } from '@/core/i18n'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '@/components/Icon.vue'
 import BookCover from '@/components/BookCover.vue'
@@ -39,13 +39,15 @@ const preparing = ref(true)
 const engineReady = ref(false)
 const loadError = ref('')
 const tocOpen = ref(false)
+const tocList = ref<HTMLElement | null>(null)
 const settingsOpen = ref(false)
 const barsVisible = ref(false)
 const showTapGuide = ref(false)
 const current = ref<ReaderProgress>({ percent: 0, locator: '', detail: {} })
 const engine = ref<any>(null)
 
-let hasProgress = false
+let pendingProgress: ReadingProgress | null = null
+let lastStableProgress: ReaderProgress = current.value
 let saveTimer = 0
 let guideTimer = 0
 let guideChecked = false
@@ -144,6 +146,16 @@ const chapterIndex = computed(() => {
 const previousChapter = computed(() => chapters.value[chapterIndex.value - 1])
 const nextChapter = computed(() => chapters.value[chapterIndex.value + 1])
 
+watch([tocOpen, chapterIndex, tocList], ([open, index, list]) => {
+  if (!open || index < 0 || !list) return
+  const item = list.children[index]
+  if (!(item instanceof HTMLElement)) return
+  const bounds = list.getBoundingClientRect()
+  const row = item.getBoundingClientRect()
+  if (row.top >= bounds.top && row.bottom <= bounds.bottom) return
+  list.scrollTop += row.top - bounds.top - (list.clientHeight - row.height) / 2
+}, { flush: 'post' })
+
 function toggleBars() {
   barsVisible.value = !barsVisible.value
 }
@@ -200,6 +212,7 @@ async function loadBook() {
       locator: initialProgress.value?.locator || '',
       detail: initialProgress.value?.detail || {},
     }
+    lastStableProgress = current.value
     chapters.value = []
     document.title = t('{0} · 页间', [bundle.book.title])
 
@@ -242,37 +255,38 @@ function onToc(items: TocItem[]) {
 }
 
 function onProgress(progress: ReaderProgress) {
-  hasProgress = true
   if (selectedPdfChapter.value && progress.detail?.page !== Number(selectedPdfChapter.value.locator)) {
     selectedPdfChapter.value = undefined
   }
-  current.value = progress
-  library.applyProgress(props.id, progress.percent, Date.now())
-  scheduleSave()
-}
-
-function scheduleSave() {
-  if (saveTimer) window.clearTimeout(saveTimer)
-  saveTimer = window.setTimeout(() => {
-    void flushProgress()
-  }, 800)
-}
-
-async function flushProgress() {
-  if (!book.value || !hasProgress) return
-  const payload: ReadingProgress = {
+  current.value = progress.provisional ? { ...progress, percent: lastStableProgress.percent } : progress
+  if (progress.provisional) return
+  const previous = lastStableProgress
+  lastStableProgress = progress
+  if (!book.value || (previous.percent === progress.percent && previous.locator === progress.locator
+    && previous.detail?.chapterLocator === progress.detail?.chapterLocator)) return
+  pendingProgress = {
     bookId: book.value.id,
-    percent: current.value.percent,
-    locator: current.value.locator || null,
-    detail: current.value.detail,
+    percent: progress.percent,
+    locator: progress.locator || null,
+    detail: progress.detail,
     updatedAt: Date.now(),
     device: sync.device.name,
   }
+  if (saveTimer) window.clearTimeout(saveTimer)
+  saveTimer = window.setTimeout(() => void flushProgress(), 800)
+}
+
+async function flushProgress() {
+  const payload = pendingProgress
+  if (!payload) return
+  pendingProgress = null
   try {
-    await saveProgress(payload)
+    if (!(await saveProgress(payload))) return
   } catch {
+    pendingProgress ??= payload
     return
   }
+  library.applyProgress(payload.bookId, payload.percent, payload.updatedAt)
   sync.scheduleAutoSync(9000)
 }
 
@@ -533,12 +547,13 @@ onBeforeUnmount(() => {
           </button>
         </header>
 
-        <nav class="toc-list">
+        <nav ref="tocList" class="toc-list">
           <button
             v-for="(item, index) in chapters"
             :key="`${item.locator}-${item.label}`"
             class="toc-item"
             :class="{ 'is-current': index === chapterIndex }"
+            :aria-current="index === chapterIndex ? 'location' : undefined"
             :style="{ paddingLeft: `${18 + (item.level - 1) * 14}px` }"
             type="button"
             @click="jumpTo(item)"

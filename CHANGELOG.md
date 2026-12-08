@@ -2,6 +2,13 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.25] - 2026-12-08
+
+### Fixed
+
+- 书架使用实际保存的阅读进度，过期同步记录和 EPUB 临时估算值不会覆盖它。
+- 打开阅读目录时，自动滚动到当前章节并高亮显示。
+
 ## [0.1.24] - 2026-11-21
 
 ### Added

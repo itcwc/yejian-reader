@@ -87,6 +87,7 @@ export interface TocItem {
 }
 
 export interface ReaderProgress {
+  provisional?: boolean
   percent: number
   locator: string
   detail?: ProgressDetail

@@ -26,6 +26,7 @@ let rendition: any = null
 let chapters: TocItem[] = []
 const cfiComparator = new EpubCFI()
 let locationsReady = false
+let locationsFailed = false
 let destroyed = false
 let resizeTimer = 0
 let warmTimer = 0
@@ -137,16 +138,16 @@ function emitLocation(location: any) {
   const cfi = String(location.start.cfi || '')
   if (!cfi) return
 
-  let percent = 0
+  let percent: number | undefined
   if (locationsReady) {
     try {
       const value = book.locations.percentageFromCfi(cfi)
       if (Number.isFinite(value)) percent = value * 100
     } catch {
-      percent = 0
+      percent = undefined
     }
   }
-  if (!percent) {
+  if (percent === undefined) {
     const index = Number(location.start.index) || 0
     const total = Number(book?.spine?.length) || 1
     percent = (index / Math.max(1, total)) * 100
@@ -155,6 +156,7 @@ function emitLocation(location: any) {
   lastPercent = Math.max(0, Math.min(100, percent))
   const chapter = currentChapter(location.start.index, cfi)
   emit('progress', {
+    provisional: !locationsReady && !locationsFailed,
     percent: lastPercent,
     locator: cfi,
     detail: {
@@ -502,7 +504,11 @@ onMounted(async () => {
         const current = rendition?.currentLocation?.()
         if (current) emitLocation(current)
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (destroyed) return
+        locationsFailed = true
+        emitLocation(rendition?.currentLocation?.())
+      })
 
     window.addEventListener('resize', handleResize)
   } catch (error) {

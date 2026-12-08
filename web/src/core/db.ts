@@ -75,7 +75,17 @@ export async function getBook(id: string): Promise<Book | undefined> {
 
 export async function listBooks(): Promise<Book[]> {
   const db = await openDb()
-  return wrap(db.transaction(STORE.books).objectStore(STORE.books).getAll())
+  const tx = db.transaction([STORE.books, STORE.progress])
+  const [books, progress] = await Promise.all([
+    wrap<Book[]>(tx.objectStore(STORE.books).getAll()),
+    wrap<ReadingProgress[]>(tx.objectStore(STORE.progress).getAll()),
+  ])
+  const progressByBook = new Map(progress.map((item) => [item.bookId, item]))
+  return books.map((book) => {
+    const item = progressByBook.get(book.id)
+    if (!item) return book
+    return { ...book, percent: item.percent, lastOpenedAt: Math.max(book.lastOpenedAt || 0, item.updatedAt) }
+  })
 }
 
 export async function putFile(id: string, blob: Blob): Promise<void> {
@@ -102,7 +112,7 @@ export async function getCover(id: string): Promise<Blob | undefined> {
   return wrap(db.transaction(STORE.covers).objectStore(STORE.covers).get(id))
 }
 
-export async function saveProgress(progress: ReadingProgress): Promise<void> {
+export async function saveProgress(progress: ReadingProgress): Promise<boolean> {
   // 阅读器传入的是 Vue 响应式对象，必须转成普通对象后才能结构化克隆
   const payload: ReadingProgress = {
     bookId: String(progress.bookId),
@@ -113,30 +123,17 @@ export async function saveProgress(progress: ReadingProgress): Promise<void> {
           page: progress.detail.page,
           totalPages: progress.detail.totalPages,
           chapter: progress.detail.chapter,
+          chapterLocator: progress.detail.chapterLocator,
         }
       : undefined,
     updatedAt: Number.isFinite(progress.updatedAt) ? progress.updatedAt : Date.now(),
     device: progress.device,
   }
 
-  const db = await openDb()
-  const tx = db.transaction([STORE.progress, STORE.books], 'readwrite')
-  tx.objectStore(STORE.progress).put(payload)
-  const bookStore = tx.objectStore(STORE.books)
-  const request = bookStore.get(payload.bookId)
-  request.onsuccess = () => {
-    const book = request.result as Book | undefined
-    if (!book) return
-    if ((book.percent ?? 0) !== payload.percent) {
-      book.percent = payload.percent
-    }
-    book.lastOpenedAt = Math.max(book.lastOpenedAt || 0, payload.updatedAt)
-    bookStore.put(book)
-  }
-  await done(tx)
+  return mergeProgress(payload)
 }
 
-/** 同步场景：仅当远端进度更新时写入，并保留书架上较新的状态 */
+/** 在同一事务中更新阅读进度和书架，只接受更新的记录。 */
 export async function mergeProgress(progress: ReadingProgress): Promise<boolean> {
   const db = await openDb()
   const tx = db.transaction([STORE.progress, STORE.books], 'readwrite')
@@ -146,15 +143,14 @@ export async function mergeProgress(progress: ReadingProgress): Promise<boolean>
   const request = progressStore.get(progress.bookId)
   request.onsuccess = () => {
     const existing = request.result as ReadingProgress | undefined
-    if (!existing || existing.updatedAt < progress.updatedAt) {
-      progressStore.put(progress)
-      changed = true
-    }
+    if (existing && existing.updatedAt >= progress.updatedAt) return
+    progressStore.put(progress)
+    changed = true
     const bookRequest = bookStore.get(progress.bookId)
     bookRequest.onsuccess = () => {
       const book = bookRequest.result as Book | undefined
       if (!book) return
-      if (book.percent !== progress.percent) {
+      if (book.percent !== progress.percent || (book.lastOpenedAt || 0) < progress.updatedAt) {
         book.percent = progress.percent
         book.lastOpenedAt = Math.max(book.lastOpenedAt || 0, progress.updatedAt)
         bookStore.put(book)
