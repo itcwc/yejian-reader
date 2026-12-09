@@ -4,6 +4,7 @@ import ePub, { EpubCFI, type Contents } from 'epubjs'
 import type { Preferences, ReaderProgress, ReadingProgress, TocItem } from '@/types'
 import { readerFontStack } from '@/core/preferences'
 import { resolveTapZone } from '@/core/tap-zones'
+import { percentWithin } from '@/core/reading-progress'
 
 const props = defineProps<{
   buffer: ArrayBuffer
@@ -34,6 +35,8 @@ let warmPending = false
 let scrollBound: HTMLElement | null = null
 let initialPercent = 0
 let lastPercent = 0
+let latestLocation: any = null
+const chapterStarts = new Map<string, number | undefined>()
 
 function isScroll(): boolean {
   return props.settings.readingMode === 'scroll'
@@ -133,10 +136,28 @@ function currentChapter(index: number, cfi: string): TocItem | undefined {
   }
 }
 
+function chapterStart(locator: string): number | undefined {
+  if (chapterStarts.has(locator)) return chapterStarts.get(locator)
+  chapterStarts.set(locator, undefined)
+  const section = book.spine.get(locator)
+  if (!section) return undefined
+  const fragment = locator.split('#')[1]
+  void book.load(section.href).then((doc: Document) => {
+    if (destroyed) return
+    const anchor = fragment ? doc.getElementById(fragment) : doc.body || doc.documentElement
+    if (!anchor) return
+    const fraction = book.locations.percentageFromCfi(section.cfiFromElement(anchor))
+    if (!Number.isFinite(fraction)) return
+    chapterStarts.set(locator, fraction * 100)
+    emitLocation(latestLocation)
+  }).catch(() => undefined)
+}
+
 function emitLocation(location: any) {
   if (!location?.start) return
   const cfi = String(location.start.cfi || '')
   if (!cfi) return
+  latestLocation = location
 
   let percent: number | undefined
   if (locationsReady) {
@@ -155,9 +176,25 @@ function emitLocation(location: any) {
 
   lastPercent = Math.max(0, Math.min(100, percent))
   const chapter = currentChapter(location.start.index, cfi)
+  let chapterPercent: number | undefined
+  if (locationsReady && chapter) {
+    const next = chapters[chapters.indexOf(chapter) + 1]
+    const start = chapterStart(chapter.locator)
+    const end = next ? chapterStart(next.locator) : 100
+    if (start !== undefined && end !== undefined) chapterPercent = percentWithin(lastPercent, start, end)
+    const displayed = location.start.displayed
+    if (chapterPercent === undefined && displayed?.total > 0 && !chapter.locator.includes('#')) {
+      const section = book.spine.get(chapter.locator)
+      const nextSection = next && book.spine.get(next.locator)
+      if (section?.index === location.start.index && (!next || nextSection?.index === section.index + 1)) {
+        chapterPercent = displayed.total === 1 ? 100 : percentWithin(displayed.page, 1, displayed.total)
+      }
+    }
+  }
   emit('progress', {
     provisional: !locationsReady && !locationsFailed,
     percent: lastPercent,
+    chapterPercent,
     locator: cfi,
     detail: {
       chapter: chapter?.label,
@@ -518,7 +555,13 @@ onMounted(async () => {
 
 watch(
   () => [props.settings.fontSize, props.settings.lineHeight, props.settings.fontKind, props.settings.readerTheme],
-  () => applyTheme(),
+  (settings, previous) => {
+    const activeRendition = rendition
+    const cfi = latestLocation?.start?.cfi
+    applyTheme()
+    if (!cfi || settings.slice(0, 3).every((value, index) => value === previous[index])) return
+    void activeRendition?.display(cfi).catch(() => undefined)
+  },
 )
 
 watch(

@@ -13,7 +13,8 @@ import { getBookBundle } from '@/core/library'
 import { getProgress, saveProgress } from '@/core/db'
 import { buildFlowContent, buildHtmlContent } from '@/core/content'
 import { formatLabel } from '@/core/formats'
-import { THEME_META } from '@/core/preferences'
+import { READER_FONT_OPTIONS, THEME_META } from '@/core/preferences'
+import { percentWithin } from '@/core/reading-progress'
 import { useLibraryStore } from '@/stores/library'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useSyncStore } from '@/stores/sync'
@@ -25,6 +26,7 @@ const router = useRouter()
 const library = useLibraryStore()
 const preferences = usePreferencesStore()
 const sync = useSyncStore()
+const canSendOnLan = Boolean(window.yejian?.lan || window.YeJianShell)
 
 type EngineType = 'epub' | 'pdf' | 'flow' | 'html' | 'comic' | 'none'
 
@@ -41,6 +43,7 @@ const loadError = ref('')
 const tocOpen = ref(false)
 const tocList = ref<HTMLElement | null>(null)
 const settingsOpen = ref(false)
+const settingsSection = ref<'layout' | 'appearance' | 'controls'>('layout')
 const barsVisible = ref(false)
 const showTapGuide = ref(false)
 const current = ref<ReaderProgress>({ percent: 0, locator: '', detail: {} })
@@ -97,11 +100,15 @@ const supportWidthSetting = computed(
   () => engineType.value === 'flow' || engineType.value === 'html' || engineType.value === 'epub',
 )
 
-// 预览块按版心宽度设置缩放文字栏宽度，让调节效果可见
-const previewWidth = computed(() => {
-  const ratio = Math.max(0, Math.min(1, (preferences.prefs.contentWidth - 560) / 420))
-  return `${Math.round(56 + ratio * 44)}%`
-})
+const settingsSections = [
+  { id: 'layout', label: '排版' },
+  { id: 'appearance', label: '外观' },
+  { id: 'controls', label: '操作' },
+] as const
+
+const visibleSettingsSections = computed(() => settingsSections.filter(
+  (section) => section.id !== 'layout' || supportFontSettings.value,
+))
 
 const supportReadingMode = computed(
   () => engineType.value === 'flow' || engineType.value === 'epub' || engineType.value === 'pdf' || engineType.value === 'comic',
@@ -145,6 +152,22 @@ const chapterIndex = computed(() => {
 })
 const previousChapter = computed(() => chapters.value[chapterIndex.value - 1])
 const nextChapter = computed(() => chapters.value[chapterIndex.value + 1])
+const chapterPercent = computed(() => {
+  if (engineType.value !== 'pdf') return current.value.chapterPercent
+  const chapter = chapters.value[chapterIndex.value]
+  const { page, totalPages } = current.value.detail ?? {}
+  if (!chapter || !page || !totalPages) return undefined
+  const start = Number(chapter.locator)
+  const end = chapters.value.reduce((nearest, item) => {
+    const next = Number(item.locator)
+    return next > start && next < nearest ? next : nearest
+  }, totalPages)
+  return percentWithin(page, start, end)
+})
+
+function formatPercent(percent: number | undefined): string {
+  return percent === undefined ? '—' : `${Math.round(percent)}%`
+}
 
 watch([tocOpen, chapterIndex, tocList], ([open, index, list]) => {
   if (!open || index < 0 || !list) return
@@ -192,6 +215,7 @@ function toggleToc() {
 function toggleSettings() {
   settingsOpen.value = !settingsOpen.value
   if (settingsOpen.value) {
+    if (settingsSection.value === 'layout' && !supportFontSettings.value) settingsSection.value = 'appearance'
     tocOpen.value = false
     barsVisible.value = true
   }
@@ -281,6 +305,8 @@ async function flushProgress() {
   if (!payload) return
   pendingProgress = null
   try {
+    const textOffset = engine.value?.getTextOffset?.()
+    if (textOffset !== undefined) payload.detail = { ...payload.detail, textOffset }
     if (!(await saveProgress(payload))) return
   } catch {
     pendingProgress ??= payload
@@ -312,6 +338,11 @@ function switchTheme(theme: ThemeId) {
 async function exit() {
   await flushProgress()
   router.push('/')
+}
+
+async function sendOnLan() {
+  await flushProgress()
+  await router.push({ name: 'sync', query: { book: props.id } })
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -478,7 +509,7 @@ onBeforeUnmount(() => {
     </Transition>
 
     <Transition name="bar-top">
-      <header v-show="barsVisible" class="reader-top">
+      <header v-show="barsVisible && !settingsOpen" class="reader-top">
         <div class="top-inner">
           <button class="icon-btn top-back" type="button" :aria-label="t('返回书架')" @click="exit">
             <Icon name="back" :size="19" />
@@ -503,38 +534,44 @@ onBeforeUnmount(() => {
               <Icon name="toc" :size="19" />
             </button>
             <button class="icon-btn" type="button" :title="t('阅读设置 (S)')" :aria-label="t('阅读设置')" @click="toggleSettings">
-              <Icon name="type" :size="19" />
+              <Icon name="settings" :size="19" />
             </button>
           </div>
         </div>
       </header>
     </Transition>
 
-    <Transition name="bar-bottom">
-      <footer v-show="barsVisible" class="reader-bottom">
-        <button class="chapter-btn" type="button" :disabled="!engineReady || !previousChapter" @click="jumpTo(previousChapter)">
-          <Icon name="left" :size="18" />
-          <span>{{ t('上一章') }}</span>
-        </button>
-        <button class="chapter-btn" type="button" :disabled="!engineReady || !nextChapter" @click="jumpTo(nextChapter)">
-          <span>{{ t('下一章') }}</span>
-          <Icon name="right" :size="18" />
-        </button>
-      </footer>
-    </Transition>
+    <footer v-show="!settingsOpen" class="reader-bottom">
+      <Transition name="bar-bottom">
+        <nav v-if="barsVisible && engineReady && (previousChapter || nextChapter)" class="chapter-nav" :aria-label="t('目录')">
+          <button class="chapter-btn" type="button" :disabled="!previousChapter" @click="jumpTo(previousChapter)">
+            <Icon name="left" :size="16" />
+            <span>{{ t('上一章') }}</span>
+          </button>
+          <button class="chapter-btn" type="button" :disabled="!nextChapter" @click="jumpTo(nextChapter)">
+            <span>{{ t('下一章') }}</span>
+            <Icon name="right" :size="16" />
+          </button>
+        </nav>
+      </Transition>
 
-    <div class="reader-statusbar" :class="{ 'is-raised': barsVisible }" aria-hidden="true">
-      <span class="status-time">{{ clockText }}</span>
-      <span v-if="showBattery && batteryPercent !== null" class="status-battery">
-        <span class="battery-shell">
-          <span class="battery-fill" :style="{ width: `${batteryPercent}%` }"></span>
+      <div class="reader-statusbar">
+        <span class="status-time" aria-hidden="true">{{ clockText }}</span>
+        <div v-if="engineReady" class="status-progress">
+          <span>{{ t('本章 {0}', [formatPercent(chapterPercent)]) }}</span>
+          <span>{{ t('全书 {0}', [formatPercent(current.percent)]) }}</span>
+        </div>
+        <span v-if="showBattery && batteryPercent !== null" class="status-battery" aria-hidden="true">
+          <span class="battery-shell">
+            <span class="battery-fill" :style="{ width: `${batteryPercent}%` }"></span>
+          </span>
+          <span>{{ batteryPercent }}%</span>
         </span>
-        <span>{{ batteryPercent }}%</span>
-      </span>
-    </div>
+      </div>
+    </footer>
 
     <Transition name="fade">
-      <div v-if="tocOpen || settingsOpen" class="reader-scrim" @click="closePanels"></div>
+      <div v-if="tocOpen || settingsOpen" class="reader-scrim" :class="{ 'is-clear': settingsOpen }" @click="closePanels"></div>
     </Transition>
 
     <Transition name="drawer">
@@ -572,19 +609,26 @@ onBeforeUnmount(() => {
     </Transition>
 
     <Transition name="sheet">
-      <section v-if="settingsOpen" class="settings-sheet">
+      <section v-if="settingsOpen" class="settings-sheet" aria-labelledby="reader-settings-title">
         <header class="sheet-head">
-          <div>
-
-            <h2 class="sheet-title">{{ t('阅读设置') }}</h2>
-          </div>
+          <h2 id="reader-settings-title" class="sheet-title">{{ t('阅读设置') }}</h2>
           <button class="icon-btn" type="button" :aria-label="t('关闭设置')" @click="settingsOpen = false">
             <Icon name="x" :size="18" />
           </button>
         </header>
 
-        <div class="sheet-body">
-          <div class="setting-block">
+        <div class="sheet-sections" role="group" :aria-label="t('阅读设置')">
+          <button
+            v-for="section in visibleSettingsSections"
+            :key="section.id"
+            type="button"
+            :aria-pressed="settingsSection === section.id"
+            @click="settingsSection = section.id"
+          >{{ t(section.label) }}</button>
+        </div>
+
+        <div :key="settingsSection" class="sheet-body">
+          <div v-if="settingsSection === 'appearance'" class="setting-block">
             <span class="setting-label">{{ t('阅读主题') }}</span>
             <div class="theme-grid">
               <button
@@ -607,7 +651,7 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <div v-if="supportReadingMode" class="setting-row">
+          <div v-if="settingsSection === 'controls' && supportReadingMode" class="setting-row">
             <div>
               <span class="setting-label">{{ t('阅读方式') }}</span>
               <span class="setting-hint">
@@ -628,7 +672,7 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <div class="setting-row">
+          <div v-if="settingsSection === 'controls'" class="setting-row">
             <div>
               <span class="setting-label">{{ t('点击区域提示') }}</span>
               <span class="setting-hint">{{ t('每次进入阅读时显示可点击区域') }}</span>
@@ -645,7 +689,12 @@ onBeforeUnmount(() => {
             </button>
           </div>
 
-          <div v-if="engineType === 'pdf'" class="setting-row">
+          <div v-if="settingsSection === 'controls' && canSendOnLan && book" class="setting-row">
+            <span class="setting-label">{{ t('局域网传书与接续阅读') }}</span>
+            <button class="btn" type="button" @click="sendOnLan">{{ t('发送当前书') }}</button>
+          </div>
+
+          <div v-if="settingsSection === 'appearance' && engineType === 'pdf'" class="setting-row">
             <div>
               <span class="setting-label">{{ t('夜间反色') }}</span>
               <span class="setting-hint">{{ t('夜读主题下反转 PDF 页面颜色') }}</span>
@@ -662,7 +711,7 @@ onBeforeUnmount(() => {
             </button>
           </div>
 
-          <div v-if="engineType === 'comic'" class="setting-row">
+          <div v-if="settingsSection === 'controls' && engineType === 'comic'" class="setting-row">
             <div>
               <span class="setting-label">{{ t('翻页方式') }}</span>
               <span class="setting-hint">{{ t('宽屏时双页并排阅读') }}</span>
@@ -681,33 +730,18 @@ onBeforeUnmount(() => {
             </div>
           </div>
 
-          <template v-if="supportFontSettings">
-            <div class="setting-preview">
-              <p
-                class="preview-text"
-                :style="{
-                  fontFamily: preferences.prefs.fontKind === 'serif' ? 'var(--font-serif)' : 'var(--font-ui)',
-                  fontSize: `${preferences.prefs.fontSize}px`,
-                  lineHeight: preferences.prefs.lineHeight,
-                  maxWidth: previewWidth,
-                }"
-              >{{ t('行到水穷处，坐看云起时。每一次翻页，都是为了看见更好的自己。') }}</p>
-              <span class="preview-caption">{{ t('实时预览') }}</span>
-            </div>
-
+          <template v-if="settingsSection === 'layout' && supportFontSettings">
             <div class="setting-row">
               <span class="setting-label">{{ t('字体') }}</span>
               <div class="segmented">
                 <button
+                  v-for="option in READER_FONT_OPTIONS"
+                  :key="option.value"
                   type="button"
-                  :class="{ 'is-active': preferences.prefs.fontKind === 'serif' }"
-                  @click="preferences.prefs.fontKind = 'serif'"
-                >{{ t('宋体') }}</button>
-                <button
-                  type="button"
-                  :class="{ 'is-active': preferences.prefs.fontKind === 'sans' }"
-                  @click="preferences.prefs.fontKind = 'sans'"
-                >{{ t('黑体') }}</button>
+                  :class="{ 'is-active': preferences.prefs.fontKind === option.value }"
+                  :aria-pressed="preferences.prefs.fontKind === option.value"
+                  @click="preferences.prefs.fontKind = option.value"
+                >{{ t(option.label) }}</button>
               </div>
             </div>
 
@@ -884,21 +918,30 @@ onBeforeUnmount(() => {
 
 .reader-bottom {
   position: absolute;
-  bottom: max(18px, env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
+  inset-inline: 0;
+  bottom: calc(6px + env(safe-area-inset-bottom));
   z-index: 50;
+  padding-inline: clamp(12px, 3vw, 30px);
+  pointer-events: none;
+}
+
+.chapter-nav {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(100% + 8px);
   display: flex;
   align-items: center;
-  gap: 10px;
-  width: min(760px, calc(100% - 32px));
-  padding: 8px 14px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--reader-bg) 84%, transparent);
+  gap: 4px;
+  width: min(360px, calc(100% - 24px));
+  margin-inline: auto;
+  padding: 3px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--reader-bg) 94%, transparent);
   border: 1px solid var(--reader-line);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
-  backdrop-filter: blur(18px) saturate(1.1);
-  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.09);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  pointer-events: auto;
 }
 
 .chapter-btn {
@@ -907,9 +950,9 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: 44px;
   border: 0;
-  border-radius: var(--radius-pill);
+  border-radius: 8px;
   background: transparent;
   color: var(--reader-ink);
   font: inherit;
@@ -927,31 +970,31 @@ onBeforeUnmount(() => {
 }
 
 .reader-statusbar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: max(6px, env(safe-area-inset-bottom));
-  z-index: 45;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  padding: 0 clamp(14px, 3vw, 30px);
+  min-height: 14px;
   font-family: var(--font-mono);
   font-size: 10px;
+  line-height: 14px;
   color: color-mix(in srgb, var(--reader-ink) 58%, var(--reader-bg));
-  pointer-events: none;
-  transition: bottom 0.28s var(--ease-out);
-}
-
-.reader-statusbar.is-raised {
-  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 48px);
 }
 
 .status-time {
   letter-spacing: 0.02em;
 }
 
+.status-progress {
+  grid-column: 2;
+  display: flex;
+  gap: clamp(6px, 2vw, 14px);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .status-battery {
+  grid-column: 3;
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -993,6 +1036,11 @@ onBeforeUnmount(() => {
   z-index: 60;
   background: var(--scrim);
   backdrop-filter: blur(2px);
+}
+
+.reader-scrim.is-clear {
+  background: transparent;
+  backdrop-filter: none;
 }
 
 .toc-drawer {
@@ -1094,7 +1142,7 @@ onBeforeUnmount(() => {
   bottom: 0;
   z-index: 70;
   width: min(640px, 100%);
-  max-height: 86vh;
+  max-height: 54%;
   display: flex;
   flex-direction: column;
   transform: translateX(-50%);
@@ -1102,32 +1150,56 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   border: 1px solid var(--line);
   border-bottom: 0;
-  box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.12);
 }
 
 .sheet-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  padding: 20px 24px 12px;
-  border-bottom: 1px solid var(--line);
+  padding: 8px clamp(12px, 4vw, 24px) 4px;
 }
 
 .sheet-title {
   font-family: var(--font-serif);
   font-size: 19px;
   font-weight: 600;
-  margin-top: 3px;
+  margin: 0;
+}
+
+.sheet-sections {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  padding-inline: clamp(12px, 4vw, 24px);
+  border-bottom: 1px solid var(--line);
+}
+
+.sheet-sections button {
+  flex: 1;
+  min-height: 40px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  cursor: pointer;
+}
+
+.sheet-sections button[aria-pressed='true'] {
+  border-bottom-color: var(--reader-ink);
+  color: var(--reader-ink);
+  font-weight: 600;
 }
 
 .sheet-body {
-  padding: 8px 24px calc(24px + env(safe-area-inset-bottom));
+  padding: 0 clamp(12px, 4vw, 24px) calc(8px + env(safe-area-inset-bottom));
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .setting-block {
-  padding: 16px 0;
-  border-bottom: 1px solid var(--line);
+  padding: 12px 0;
 }
 
 .setting-row {
@@ -1135,7 +1207,7 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  padding: 15px 0;
+  padding: 10px 0;
   border-bottom: 1px solid var(--line);
 }
 
@@ -1313,32 +1385,6 @@ onBeforeUnmount(() => {
   text-align: right;
 }
 
-.setting-preview {
-  position: relative;
-  margin: 14px 0;
-  padding: 14px 16px 18px;
-  border: 1px solid var(--reader-line);
-  border-radius: var(--radius-sm);
-  background: var(--reader-bg);
-}
-
-.preview-text {
-  margin: 0 auto;
-  color: var(--reader-ink);
-  word-break: break-word;
-  transition: max-width 0.2s var(--ease-soft);
-}
-
-.preview-caption {
-  position: absolute;
-  right: 10px;
-  bottom: 5px;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  color: var(--reader-muted);
-}
-
 .reader-state {
   position: absolute;
   inset: 0;
@@ -1450,7 +1496,11 @@ onBeforeUnmount(() => {
 .bar-bottom-enter-from,
 .bar-bottom-leave-to {
   opacity: 0;
-  transform: translate(-50%, 120%);
+  transform: translateY(5px);
+}
+
+.bar-bottom-leave-active {
+  pointer-events: none;
 }
 
 .drawer-enter-active,
@@ -1495,13 +1545,6 @@ onBeforeUnmount(() => {
     font-size: 13px;
   }
 
-  .reader-bottom {
-    bottom: max(10px, env(safe-area-inset-bottom));
-    width: calc(100% - 20px);
-    padding: 7px 10px;
-    gap: 6px;
-  }
-
   .reader-statusbar {
     font-size: 9px;
   }
@@ -1530,13 +1573,8 @@ onBeforeUnmount(() => {
     max-width: 200px;
   }
 
-  .sheet-body {
-    padding-left: 18px;
-    padding-right: 18px;
-  }
-
-  .settings-sheet {
-    max-height: 90vh;
+  .settings-sheet .setting-row {
+    gap: 8px;
   }
 }
 

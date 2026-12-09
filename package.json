@@ -1,6 +1,6 @@
 {
   "name": "yejian-reader",
-  "version": "0.1.25",
+  "version": "0.1.26",
   "private": true,
   "description": "页间 · 跨设备阅读器（Web / PC / Android）",
   "type": "module",
@@ -23,10 +23,12 @@
     "marked": "^15.0.7",
     "pdfjs-dist": "^4.10.38",
     "pinia": "^3.0.1",
+    "qrcode": "^1.5.4",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0"
   },
   "devDependencies": {
+    "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-vue": "^5.2.1",
     "electron": "^34.3.0",
     "electron-builder": "^25.1.8",

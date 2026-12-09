@@ -1,5 +1,11 @@
 import type { Preferences, ThemeId } from '@/types'
 
+export const READER_FONT_OPTIONS = [
+  { value: 'serif', label: '宋体' },
+  { value: 'sans', label: '黑体' },
+  { value: 'system', label: '跟随系统' },
+] as const
+
 const KEY = 'yejian.preferences.v1'
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -76,6 +82,7 @@ export function initTheme(): void {
 }
 
 export function readerFontStack(kind: Preferences['fontKind']): string {
+  if (kind === 'system') return 'system-ui, sans-serif'
   return kind === 'serif'
     ? '"Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", "SimSun", serif'
     : '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Source Han Sans SC", "Microsoft YaHei", sans-serif'

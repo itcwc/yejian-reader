@@ -124,6 +124,7 @@ export async function saveProgress(progress: ReadingProgress): Promise<boolean> 
           totalPages: progress.detail.totalPages,
           chapter: progress.detail.chapter,
           chapterLocator: progress.detail.chapterLocator,
+          textOffset: progress.detail.textOffset,
         }
       : undefined,
     updatedAt: Number.isFinite(progress.updatedAt) ? progress.updatedAt : Date.now(),
@@ -194,16 +195,19 @@ export interface BackupBook {
   progress?: ReadingProgress
 }
 
-export async function readBackupBooks(): Promise<BackupBook[]> {
+export async function readBackupBooks(bookId?: string): Promise<BackupBook[]> {
   const db = await openDb()
   const tx = db.transaction(Object.values(STORE))
   const books = tx.objectStore(STORE.books)
   const files = tx.objectStore(STORE.files)
   const covers = tx.objectStore(STORE.covers)
   const progress = tx.objectStore(STORE.progress)
+  const selected = bookId
+    ? wrap<Book | undefined>(books.get(bookId)).then((book) => book ? [book] : [])
+    : wrap<Book[]>(books.getAll())
   const [, entries] = await Promise.all([
     done(tx),
-    wrap<Book[]>(books.getAll()).then((all) => Promise.all(all.map(async (book) => {
+    selected.then((all) => Promise.all(all.map(async (book) => {
       const [file, cover, record] = await Promise.all([
         wrap<Blob | undefined>(files.get(book.id)),
         wrap<Blob | undefined>(covers.get(book.id)),

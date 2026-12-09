@@ -7,6 +7,14 @@ contextBridge.exposeInMainWorld('yejian', {
   version,
   setAppTheme: (theme) => ipcRenderer.send('theme:set', theme),
   davRequest: (payload) => ipcRenderer.invoke('dav:request', payload),
+  lan: {
+    addresses: () => ipcRenderer.invoke('lan:addresses'),
+    start: (direction, payload, host) => ipcRenderer.invoke('lan:start', direction, payload, host),
+    status: () => ipcRenderer.invoke('lan:status'),
+    take: () => ipcRenderer.invoke('lan:take'),
+    finish: (result) => ipcRenderer.invoke('lan:finish', result),
+    stop: () => ipcRenderer.invoke('lan:stop'),
+  },
   updates: {
     check: () => ipcRenderer.invoke('update:check'),
     download: () => ipcRenderer.invoke('update:download'),

@@ -3,6 +3,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Preferences, ReaderProgress, ReadingProgress, TocItem } from '@/types'
 import { readerFontStack } from '@/core/preferences'
 import { resolveTapZone } from '@/core/tap-zones'
+import { percentWithin } from '@/core/reading-progress'
+import { captureReadingAnchor, captureReadingOffset, readingRangeAt } from '@/core/reading-anchor'
 
 const props = defineProps<{
   html: string
@@ -91,6 +93,7 @@ function applyTransform() {
 
 function emitProgress() {
   const chapter = currentChapter()
+  const next = chapter && anchors[anchors.indexOf(chapter) + 1]
   const chapterDetail = { chapter: chapter?.label, chapterLocator: chapter?.id }
   if (isScroll.value) {
     const el = viewport.value
@@ -100,6 +103,7 @@ function emitProgress() {
     lastPercent = percent
     emit('progress', {
       percent,
+      chapterPercent: chapter && percentWithin(el.scrollTop, Math.max(0, chapter.offset - 24), Math.min(max, next ? Math.max(0, next.offset - 24) : max)),
       locator: `scroll:${Math.round(el.scrollTop)}`,
       detail: chapterDetail,
     })
@@ -110,6 +114,7 @@ function emitProgress() {
   lastPercent = percent
   emit('progress', {
     percent,
+    chapterPercent: chapter && percentWithin(page, chapter.page, next?.page ?? totalPages - 1),
     locator: String(page),
     detail: {
       page: page + 1,
@@ -156,7 +161,7 @@ function collectScrollAnchors() {
   })
 }
 
-function layoutPaged(percent: number) {
+function layoutPaged(percent: number, anchor?: Range) {
   const el = content.value
   const trackEl = track.value
   const viewportEl = viewport.value
@@ -179,6 +184,11 @@ function layoutPaged(percent: number) {
   collectPagedAnchors()
 
   page = pageFromPercent(percent)
+  const rect = anchor?.getBoundingClientRect()
+  if (rect?.width) {
+    const offset = rect.left - el.getBoundingClientRect().left
+    page = Math.max(0, Math.min(totalPages - 1, Math.floor(offset / (columnWidth + columnGap))))
+  }
   applyTransform()
 }
 
@@ -207,10 +217,22 @@ function layoutScroll(percent: number) {
   scrollToPercent(percent, false)
 }
 
-function relayout(preserve = true) {
+function relayout(preserve = true, anchor?: ReturnType<typeof captureReadingAnchor>) {
   const percent = preserve ? lastPercent : 0
-  if (isScroll.value) layoutScroll(percent)
-  else layoutPaged(percent)
+  const el = content.value
+  if (el && anchor) el.style.transition = 'none'
+  if (isScroll.value) {
+    layoutScroll(percent)
+    const viewportEl = viewport.value
+    const rect = anchor?.range.getBoundingClientRect()
+    if (viewportEl && anchor && rect?.width) viewportEl.scrollTop += rect.top - anchor.top
+  } else {
+    layoutPaged(percent, anchor?.range)
+  }
+  if (el && anchor) {
+    el.getBoundingClientRect()
+    el.style.transition = ''
+  }
   emitProgress()
 }
 
@@ -331,7 +353,9 @@ function scheduleRelayout() {
 
 onMounted(async () => {
   await nextTick()
-  relayout(true)
+  const range = content.value && readingRangeAt(content.value, props.initial?.detail?.textOffset)
+  const bounds = viewport.value?.getBoundingClientRect()
+  relayout(true, range && bounds ? { range, top: bounds.top } : undefined)
   emit('ready')
 
   if (viewport.value) {
@@ -357,8 +381,11 @@ watch(
     props.settings.readingMode,
   ],
   async () => {
+    const anchor = content.value && viewport.value
+      ? captureReadingAnchor(content.value, viewport.value.getBoundingClientRect())
+      : undefined
     await nextTick()
-    relayout(true)
+    if (!disposed) relayout(true, anchor)
   },
 )
 
@@ -370,7 +397,12 @@ onBeforeUnmount(() => {
   if (scrollRaf) cancelAnimationFrame(scrollRaf)
 })
 
-defineExpose({ next, prev, goToPercent, goTo })
+function getTextOffset() {
+  if (!content.value || !viewport.value) return undefined
+  return captureReadingOffset(content.value, viewport.value.getBoundingClientRect())
+}
+
+defineExpose({ next, prev, goToPercent, goTo, getTextOffset })
 </script>
 
 <template>

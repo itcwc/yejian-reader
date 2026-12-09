@@ -25,15 +25,16 @@ type DavBridge = (payload: DavRequestPayload) => Promise<DavResponsePayload>
 
 interface AndroidBridge {
   request: (id: string, method: string, url: string, headersJson: string, bodyBase64: string) => void
+  lanRequest?: AndroidBridge['request']
 }
 
 let cached: DavBridge | null | undefined
 let seq = 0
 const pending = new Map<string, (payload: DavResponsePayload) => void>()
 
-function createAndroidBridge(): DavBridge | null {
+function createAndroidBridge(mode: 'request' | 'lanRequest' = 'request'): DavBridge | null {
   const native = (window as unknown as { YeJianBridge?: AndroidBridge }).YeJianBridge
-  if (!native?.request) return null
+  if (!native?.[mode]) return null
 
   window.__yejianDavResolve = (id, json) => {
     const resolve = pending.get(id)
@@ -50,8 +51,17 @@ function createAndroidBridge(): DavBridge | null {
     new Promise<DavResponsePayload>((resolve) => {
       const id = `dav-${(seq += 1)}`
       pending.set(id, resolve)
-      native.request(id, payload.method, payload.url, JSON.stringify(payload.headers), payload.bodyBase64 ?? '')
+      try {
+        native[mode]!(id, payload.method, payload.url, JSON.stringify(payload.headers), payload.bodyBase64 ?? '')
+      } catch {
+        pending.delete(id)
+        resolve({ status: 0, statusText: '', headers: {}, bodyBase64: '', error: '原生请求失败' })
+      }
     })
+}
+
+export function androidLanBridge(): DavBridge | null {
+  return createAndroidBridge('lanRequest')
 }
 
 export function davBridge(): DavBridge | null {
@@ -70,7 +80,7 @@ export function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary)
 }
 
-function base64ToBytes(base64: string): Uint8Array {
+function base64ToBytes(base64: string) {
   const binary = atob(base64)
   const bytes = new Uint8Array(binary.length)
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i)

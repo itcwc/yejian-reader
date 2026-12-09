@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { percentWithin } from '@/core/reading-progress'
+import { captureReadingAnchor, captureReadingOffset, readingRangeAt } from '@/core/reading-anchor'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Preferences, ReaderProgress, ReadingProgress, TocItem } from '@/types'
 import { readerFontStack } from '@/core/preferences'
@@ -137,8 +139,11 @@ function emitProgress() {
     }
   }
 
+  const next = chapter && headings[headings.indexOf(chapter) + 1]
+  const startOf = (element: HTMLElement) => Math.max(0, scroller.scrollTop + element.getBoundingClientRect().top - 140)
   emit('progress', {
     percent,
+    chapterPercent: chapter && percentWithin(scroller.scrollTop, startOf(chapter.element), Math.min(max, next ? startOf(next.element) : max)),
     locator: String(Math.round(scroller.scrollTop)),
     detail: { chapter: chapter?.label, chapterLocator: chapter?.id },
   })
@@ -216,6 +221,14 @@ function onFrameLoad() {
   })
 
   emit('ready')
+  const range = doc.body && readingRangeAt(doc.body, props.initial?.detail?.textOffset)
+  const rect = range?.getBoundingClientRect()
+  if (rect?.width) {
+    const scroller = doc.scrollingElement || doc.documentElement
+    scroller.scrollTop += rect.top
+    emitProgress()
+    return
+  }
   emitProgress()
 
   const attempt = (delay: number) => {
@@ -267,7 +280,16 @@ onMounted(() => {
 
 watch(
   () => [props.settings.fontSize, props.settings.lineHeight, props.settings.fontKind, props.settings.contentWidth, props.settings.readerTheme],
-  () => ensureStyle(),
+  () => {
+    if (!doc?.body) return
+    const scroller = doc.scrollingElement || doc.documentElement
+    const viewport = new DOMRect(0, 0, scroller.clientWidth, scroller.clientHeight)
+    const anchor = captureReadingAnchor(doc.body, viewport)
+    ensureStyle()
+    const rect = anchor?.range.getBoundingClientRect()
+    if (anchor && rect?.width) scroller.scrollTop += rect.top - anchor.top
+    emitProgress()
+  },
 )
 
 onBeforeUnmount(() => {
@@ -278,7 +300,13 @@ onBeforeUnmount(() => {
   view?.removeEventListener('scroll', scheduleProgress)
 })
 
-defineExpose({ next, prev, goTo, goToPercent })
+function getTextOffset() {
+  if (!doc?.body) return undefined
+  const scroller = doc.scrollingElement || doc.documentElement
+  return captureReadingOffset(doc.body, new DOMRect(0, 0, scroller.clientWidth, scroller.clientHeight))
+}
+
+defineExpose({ next, prev, goTo, goToPercent, getTextOffset })
 </script>
 
 <template>

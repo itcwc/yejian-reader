@@ -3,6 +3,7 @@ import { t } from '@/core/i18n'
 import { deviceDisplayName } from '@/core/device'
 import { computed, ref } from 'vue'
 import Icon from '@/components/Icon.vue'
+import LanTransfer from '@/components/LanTransfer.vue'
 import { useSyncStore } from '@/stores/sync'
 import { useToastStore } from '@/stores/toast'
 import { formatBytes, formatDateTime } from '@/utils/text'
@@ -67,8 +68,10 @@ function saveDeviceName() {
   <div class="sync-page">
     <header class="page-head">
       <h1 class="display page-title">{{ t('跨设备同步') }}<span class="dot">{{ t('。') }}</span></h1>
-      <p class="page-lede">{{ t('进度、书目与书籍文件通过你自己的 WebDAV 空间流转。没有账号体系， 没有中间服务器，换一台设备登录同一个空间即可接着读。') }}</p>
+      <p class="page-lede">{{ t('通过局域网传书和接续阅读，或用 WebDAV 跨网络同步书库。') }}</p>
     </header>
+
+    <LanTransfer />
 
     <section class="status-card" :class="{ 'is-syncing': sync.syncing, 'is-error': sync.lastResult && !sync.lastResult.ok }">
       <span class="status-ghost" aria-hidden="true">{{ '雲' }}</span>

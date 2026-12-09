@@ -21,6 +21,7 @@ import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
 import okhttp3.Headers;
+import okhttp3.HttpUrl;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -36,6 +37,7 @@ import okio.BufferedSink;
  * 结果以 base64 回传给页面（window.__yejianDavResolve）。
  */
 public class WebDavBridge {
+    private static final int LAN_CHUNK_BYTES = 192 * 1024;
 
     private final WebView webView;
     private final ExecutorService executor = Executors.newFixedThreadPool(3);
@@ -48,6 +50,11 @@ public class WebDavBridge {
             .build();
     /** 自签名证书场景的兜底客户端，仅在证书校验失败时重试一次。 */
     private final OkHttpClient insecureClient = buildInsecureClient();
+    private final OkHttpClient lanClient = client.newBuilder()
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .callTimeout(15, TimeUnit.SECONDS)
+            .build();
 
     private OkHttpClient buildInsecureClient() {
         try {
@@ -114,6 +121,38 @@ public class WebDavBridge {
         });
     }
 
+    @JavascriptInterface
+    public void lanRequest(String id, String method, String url, String headersJson, String bodyBase64) {
+        executor.execute(() -> {
+            String payload;
+            try {
+                HttpUrl target = HttpUrl.parse(url);
+                if (target == null || !"http".equals(target.scheme()) || target.port() < 1024
+                        || !target.host().matches("(?:10\\.|192\\.168\\.|172\\.(?:1[6-9]|2[0-9]|3[01])\\.)[0-9.]+")
+                        || !target.host().matches("(?:[0-9]{1,3}\\.){3}[0-9]{1,3}")
+                        || !target.encodedPath().matches("/(?:state|data|complete|missing)")
+                        || !("GET".equals(method) || "PUT".equals(method))
+                        || bodyBase64.length() > LAN_CHUNK_BYTES * 4 / 3) {
+                    throw new IOException("LAN_ADDRESS");
+                }
+                JSONObject headers = new JSONObject(headersJson);
+                String authorization = headers.optString("Authorization");
+                String clientId = headers.optString("X-Yejian-Client");
+                if (!authorization.matches("Bearer [a-f0-9]{48}") || !clientId.matches("[a-f0-9]{32}")) {
+                    throw new IOException("LAN_ADDRESS");
+                }
+                payload = execute(lanClient, method, target.toString(),
+                        new JSONObject().put("Authorization", authorization).put("X-Yejian-Client", clientId).toString(),
+                        bodyBase64, false, LAN_CHUNK_BYTES);
+            } catch (Exception error) {
+                payload = failure(error.getMessage());
+            }
+            final String json = payload;
+            webView.post(() -> webView.evaluateJavascript(
+                    "window.__yejianDavResolve(" + JSONObject.quote(id) + "," + JSONObject.quote(json) + ")", null));
+        });
+    }
+
     private boolean isCertificateError(Throwable error) {
         Throwable current = error;
         while (current != null) {
@@ -129,6 +168,11 @@ public class WebDavBridge {
 
     private String execute(OkHttpClient httpClient, String method, String url, String headersJson,
                            String bodyBase64, boolean closeConnection) throws Exception {
+        return execute(httpClient, method, url, headersJson, bodyBase64, closeConnection, 0);
+    }
+
+    private String execute(OkHttpClient httpClient, String method, String url, String headersJson,
+                           String bodyBase64, boolean closeConnection, int responseLimit) throws Exception {
         RequestBody body = null;
         if (bodyBase64 != null && !bodyBase64.isEmpty()) {
             final byte[] bytes = Base64.decode(bodyBase64, Base64.DEFAULT);
@@ -166,6 +210,9 @@ public class WebDavBridge {
 
         try (Response response = httpClient.newCall(builder.build()).execute()) {
             ResponseBody responseBody = response.body();
+            if (responseLimit > 0 && responseBody != null && responseBody.source().request(responseLimit + 1L)) {
+                throw new IOException("LAN_SIZE");
+            }
             String encoded = responseBody == null
                     ? ""
                     : Base64.encodeToString(responseBody.bytes(), Base64.NO_WRAP);

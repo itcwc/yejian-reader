@@ -20,8 +20,8 @@ interface BackupManifest {
   entries: BackupEntry[]
 }
 
-export async function exportLibraryBackup(): Promise<{ blob: Blob; count: number }> {
-  const books = await readBackupBooks()
+export async function exportLibraryBackup(bookId?: string): Promise<{ blob: Blob; count: number }> {
+  const books = await readBackupBooks(bookId)
   if (!books.length) throw new Error(t('书架为空，没有可导出的书籍'))
   const manifest: BackupManifest = {
     version: 1,
@@ -61,8 +61,9 @@ function validBook(book: Book | undefined): book is Book {
     && percent(book.percent) && book.meta && typeof book.meta === 'object' && !Array.isArray(book.meta))
 }
 
-function validProgress(progress: ReadingProgress, id: string): boolean {
-  return Boolean(progress && progress.bookId === id && percent(progress.percent)
+export function validProgress(progress: ReadingProgress, id: string): boolean {
+  return Boolean(progress && typeof id === 'string' && /^[a-z0-9-]{1,128}$/i.test(id)
+    && progress.bookId === id && percent(progress.percent)
     && nonnegative(progress.updatedAt)
     && (progress.locator === null || typeof progress.locator === 'string')
     && (progress.device === undefined || typeof progress.device === 'string')
@@ -70,10 +71,12 @@ function validProgress(progress: ReadingProgress, id: string): boolean {
       && typeof progress.detail === 'object' && !Array.isArray(progress.detail)
       && (progress.detail.page === undefined || nonnegative(progress.detail.page))
       && (progress.detail.totalPages === undefined || nonnegative(progress.detail.totalPages))
-      && (progress.detail.chapter === undefined || typeof progress.detail.chapter === 'string'))))
+      && (progress.detail.chapter === undefined || typeof progress.detail.chapter === 'string')
+      && (progress.detail.chapterLocator === undefined || typeof progress.detail.chapterLocator === 'string')
+      && (progress.detail.textOffset === undefined || nonnegative(progress.detail.textOffset)))))
 }
 
-export async function importLibraryBackup(blob: Blob) {
+export async function decodeLibraryBackup(blob: Blob): Promise<BackupBook[]> {
   const invalid = () => new Error(t('备份文件无效或不完整'))
   if (blob.size < headerSize) throw invalid()
   const header = await blob.slice(0, headerSize).arrayBuffer()
@@ -113,7 +116,11 @@ export async function importLibraryBackup(blob: Blob) {
     })
   }
   if (offset !== blob.size) throw invalid()
-  return restoreBackupBooks(entries)
+  return entries
+}
+
+export async function importLibraryBackup(blob: Blob) {
+  return restoreBackupBooks(await decodeLibraryBackup(blob))
 }
 
 export async function saveLibraryBackup(blob: Blob): Promise<boolean> {

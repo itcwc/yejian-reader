@@ -69,6 +69,7 @@ export interface ProgressDetail {
   totalPages?: number
   chapter?: string
   chapterLocator?: string
+  textOffset?: number
 }
 
 export interface ReadingProgress {
@@ -89,6 +90,7 @@ export interface TocItem {
 export interface ReaderProgress {
   provisional?: boolean
   percent: number
+  chapterPercent?: number
   locator: string
   detail?: ProgressDetail
 }
@@ -107,7 +109,7 @@ export interface ImportReport {
 }
 
 export type ThemeId = 'paper' | 'night' | 'green'
-export type FontKind = 'serif' | 'sans'
+export type FontKind = 'serif' | 'sans' | 'system'
 export type ReadingMode = 'paged' | 'scroll'
 
 export interface Preferences {

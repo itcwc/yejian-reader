@@ -48,6 +48,14 @@ interface Window {
       headers: Record<string, string>
       bodyBase64?: string
     }) => Promise<DavResponsePayload>
+    lan?: {
+      addresses: () => Promise<string[]>
+      start: (direction: 'send' | 'receive', payload: Uint8Array | null, host: string) => Promise<{ url: string; expiresAt: number }>
+      status: () => Promise<'waiting' | 'received' | 'complete' | 'missing' | 'failed' | 'closed'>
+      take: () => Promise<Uint8Array | null>
+      finish: (result: 'complete' | 'missing' | 'failed') => Promise<void>
+      stop: () => Promise<void>
+    }
     updates?: {
       check: () => Promise<UpdateResult>
       download: () => Promise<{ ok: boolean; supported?: boolean }>

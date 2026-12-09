@@ -168,8 +168,27 @@ public class MainActivity extends Activity {
         registerDownloadReceiver();
 
         setContentView(readerWindow);
-        webView.loadUrl(APP_URL);
+        String transferRoute = lanRoute(getIntent());
+        webView.loadUrl(transferRoute == null ? APP_URL : APP_URL + transferRoute);
         webView.postDelayed(() -> checkForUpdates(false), 3500);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String route = lanRoute(intent);
+        if (route != null) webView.evaluateJavascript("location.hash = " + JSONObject.quote(route), null);
+    }
+
+    private String lanRoute(Intent intent) {
+        Uri uri = intent.getData();
+        if (uri == null || !"yejian".equals(uri.getScheme()) || !"lan".equals(uri.getHost())) return null;
+        String host = uri.getQueryParameter("host");
+        String port = uri.getQueryParameter("port");
+        String token = uri.getQueryParameter("token");
+        if (host == null || !host.matches("[0-9.]{7,15}") || port == null || !port.matches("[0-9]{1,5}")
+                || token == null || !token.matches("[a-f0-9]{48}")) return null;
+        return "#/sync?lan=" + Uri.encode("http://" + host + ":" + port + "/pair/" + token);
     }
 
     @Override

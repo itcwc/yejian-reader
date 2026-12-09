@@ -7,7 +7,7 @@ import { usePreferencesStore } from '@/stores/preferences'
 import { useLibraryStore } from '@/stores/library'
 import { useSyncStore } from '@/stores/sync'
 import { useToastStore } from '@/stores/toast'
-import { THEME_META } from '@/core/preferences'
+import { READER_FONT_OPTIONS, readerFontStack, THEME_META } from '@/core/preferences'
 import { deviceDisplayName } from '@/core/device'
 import { exportLibraryBackup, importLibraryBackup, saveLibraryBackup } from '@/core/backup'
 import { formatBytes } from '@/utils/text'
@@ -53,7 +53,7 @@ const updateHint = computed(() => {
 const typoPreviewStyle = computed(() => {
   const ratio = Math.max(0, Math.min(1, (preferences.prefs.contentWidth - 560) / 420))
   return {
-    fontFamily: preferences.prefs.fontKind === 'serif' ? 'var(--font-serif)' : 'var(--font-ui)',
+    fontFamily: readerFontStack(preferences.prefs.fontKind),
     fontSize: `${preferences.prefs.fontSize}px`,
     lineHeight: String(preferences.prefs.lineHeight),
     maxWidth: `${Math.round(56 + ratio * 44)}%`,
@@ -338,19 +338,16 @@ onBeforeUnmount(() => {
         <div class="setting-row">
           <div>
             <span class="setting-label">{{ t('正文字体') }}</span>
-            <span class="setting-hint">{{ t('宋体更适合长文，黑体更清晰') }}</span>
           </div>
           <div class="segmented">
             <button
+              v-for="option in READER_FONT_OPTIONS"
+              :key="option.value"
               type="button"
-              :class="{ 'is-active': preferences.prefs.fontKind === 'serif' }"
-              @click="preferences.prefs.fontKind = 'serif'"
-            >{{ t('宋体') }}</button>
-            <button
-              type="button"
-              :class="{ 'is-active': preferences.prefs.fontKind === 'sans' }"
-              @click="preferences.prefs.fontKind = 'sans'"
-            >{{ t('黑体') }}</button>
+              :class="{ 'is-active': preferences.prefs.fontKind === option.value }"
+              :aria-pressed="preferences.prefs.fontKind === option.value"
+              @click="preferences.prefs.fontKind = option.value"
+            >{{ t(option.label) }}</button>
           </div>
         </div>
 

@@ -1,4 +1,6 @@
 const { app, BrowserWindow, ipcMain, nativeTheme, shell } = require('electron')
+const { createLanTransfer } = require('./lan-transfer.cjs')
+const lanTransfer = createLanTransfer()
 const { autoUpdater } = require('electron-updater')
 const http = require('node:http')
 const https = require('node:https')
@@ -219,6 +221,12 @@ app.whenReady().then(() => {
   })
 
   ipcMain.handle('dav:request', (_event, payload) => davRequest(payload || {}))
+  ipcMain.handle('lan:addresses', () => lanTransfer.addresses())
+  ipcMain.handle('lan:start', (_event, direction, payload, host) => lanTransfer.start(direction, payload, host))
+  ipcMain.handle('lan:status', () => lanTransfer.status())
+  ipcMain.handle('lan:take', () => lanTransfer.take())
+  ipcMain.handle('lan:finish', (_event, result) => lanTransfer.finish(result))
+  ipcMain.handle('lan:stop', () => lanTransfer.stop())
 
   setupUpdater()
   createWindow()
@@ -229,5 +237,6 @@ app.whenReady().then(() => {
 })
 
 app.on('window-all-closed', () => {
+  lanTransfer.stop()
   if (process.platform !== 'darwin') app.quit()
 })
