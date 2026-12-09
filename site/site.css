@@ -23,7 +23,7 @@ section[id] { scroll-margin-top: 1.5rem; }
 .wrap { width: min(1120px, calc(100% - clamp(2rem, 7vw, 5rem))); margin-inline: auto; }
 
 .site-header { border-bottom: 1px solid var(--line); background: var(--surface); }
-.header-row, .main-nav, .languages, .actions, .hero-benefits {
+.header-row, .main-nav, .languages, .actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -41,7 +41,10 @@ section[id] { scroll-margin-top: 1.5rem; }
 .languages [aria-current] { font-weight: 700; color: var(--accent-strong); text-decoration: underline; }
 
 .hero { padding-block: clamp(3.15rem, 7vw, 6rem) clamp(2.5rem, 5vw, 4.25rem); text-align: center; }
-.hero h1 { max-width: 18ch; margin-inline: auto; }
+.hero h1 { max-width: 24ch; margin-inline: auto; font-size: clamp(2rem, 5.5vw, 4.5rem); }
+html:lang(zh) .hero h1 { max-width: 16em; }
+.hero-eyebrow { margin: 0 0 .6rem; color: var(--accent-strong); font-size: .875rem; font-weight: 700; }
+.hero-note { max-width: 36rem; margin: .75rem auto 0; font-size: .87rem; }
 .hero-intro { max-width: 40rem; margin: 1rem auto 0; font-size: clamp(1rem, 2vw, 1.2rem); }
 .actions { justify-content: center; gap: .65rem; margin-top: 1.65rem; }
 .button {
@@ -60,9 +63,6 @@ section[id] { scroll-margin-top: 1.5rem; }
 .primary:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
 .secondary { background: var(--surface); }
 .secondary:hover { background: var(--accent-soft); }
-.hero-benefits { justify-content: center; gap: .35rem 1.35rem; margin: 1.2rem 0 0; padding: 0; list-style: none; color: var(--ink-soft); font-size: .87rem; }
-.hero-benefits li { display: flex; align-items: baseline; gap: .45rem; }
-.hero-benefits li::before { content: ""; align-self: center; width: .38rem; height: .38rem; border-radius: 50%; background: var(--accent); }
 
 .section { padding-block: clamp(3.4rem, 7vw, 6rem); }
 .section-heading { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .55rem 1.25rem; margin-bottom: 1.2rem; }

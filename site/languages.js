@@ -8,7 +8,7 @@ const keys = [
 
 const translations = {
   'zh-CN': [
-    '功能', '下载', '你的书，在自己的书架。',
+    "功能", "下载", "在安卓上读，到 Windows 接着读。",
     '查看源码', '白纸', '夜读', '按你的习惯阅读',
     '打开手边的书', '直接打开 EPUB、PDF、TXT、Markdown、DOCX 和 CBZ 漫画等常见格式，离线也能阅读。',
     '调出舒服的排版', '可选白纸、护眼和夜读主题，自由调整字号、行距和版心宽度，也可以在翻页和连续滚动间切换。',
@@ -19,7 +19,7 @@ const translations = {
     '我还在做其他开源产品', '（仅中文）',
   ],
   hi: [
-    'सुविधाएँ', 'डाउनलोड', 'आपकी किताबें। आपकी अपनी लाइब्रेरी।',
+    "सुविधाएँ", "डाउनलोड", "Android पर पढ़ें। Windows पर वहीं से जारी रखें।",
     'सोर्स कोड देखें', 'पेपर', 'नाइट', 'अपने तरीके से पढ़ें',
     'अपनी किताबें खोलें', 'EPUB, PDF, TXT, Markdown, DOCX और CBZ कॉमिक्स सीधे खोलें। ऑफ़लाइन भी पढ़ें।',
     'आराम से पढ़ें', 'पेपर, हल्का हरा या नाइट थीम चुनें। फ़ॉन्ट का आकार, लाइन स्पेसिंग और टेक्स्ट की चौड़ाई बदलें। पन्ने पलटें या लगातार स्क्रॉल करें।',
@@ -30,7 +30,7 @@ const translations = {
     'मैं दूसरे ओपन-सोर्स प्रोजेक्ट्स पर भी काम करता हूँ', '(केवल चीनी में)',
   ],
   pt: [
-    'Funcionalidades', 'Transferir', 'Os seus livros na sua própria estante.',
+    "Funcionalidades", "Transferir", "Leia no Android. Continue no Windows de onde ficou.",
     'Ver código-fonte', 'Papel', 'Noturno', 'Leia à sua maneira',
     'Abra os seus livros', 'Abra diretamente EPUB, PDF, TXT, Markdown, DOCX e banda desenhada em CBZ. Continue a ler offline.',
     'Ajuste a leitura ao seu gosto', 'Escolha entre papel, verde suave e modo noturno. Ajuste o tamanho de letra, o espaçamento e a largura do texto. Leia página a página ou com deslocamento contínuo.',
@@ -41,7 +41,7 @@ const translations = {
     'Também trabalho noutros projetos de código aberto', '(apenas em chinês)',
   ],
   id: [
-    'Fitur', 'Unduh', 'Buku Anda. Rak Anda sendiri.',
+    "Fitur", "Unduh", "Baca di Android. Lanjutkan di Windows dari halaman terakhir.",
     'Lihat kode sumber', 'Kertas', 'Malam', 'Baca sesuai kebiasaan Anda',
     'Buka buku Anda', 'Buka langsung EPUB, PDF, TXT, Markdown, DOCX, dan komik CBZ. Tetap baca saat luring.',
     'Sesuaikan tampilan baca', 'Pilih tema kertas, hijau lembut, atau malam. Atur ukuran huruf, spasi baris, dan lebar teks. Baca per halaman atau gulir terus-menerus.',
@@ -52,7 +52,7 @@ const translations = {
     'Saya juga mengerjakan proyek sumber terbuka lainnya', '(hanya dalam bahasa Mandarin)',
   ],
   tr: [
-    'Özellikler', 'İndir', 'Kitaplarınız kendi kitaplığınızda.',
+    "Özellikler", "İndir", "Android’de okuyun. Windows’ta kaldığınız yerden devam edin.",
     'Kaynak kodunu görüntüle', 'Kâğıt', 'Gece', 'Dilediğiniz gibi okuyun',
     'Kitaplarınızı açın', 'EPUB, PDF, TXT, Markdown, DOCX ve CBZ çizgi romanlarını doğrudan açın. Çevrimdışı okumaya devam edin.',
     'Okuma görünümünü ayarlayın', 'Kâğıt, açık yeşil veya gece temasını seçin. Yazı boyutunu, satır aralığını ve metin genişliğini ayarlayın. Sayfa çevirerek veya kaydırarak okuyun.',
@@ -65,7 +65,7 @@ const translations = {
 }
 
 const landingKeys = [
-  'positioning', 'intro', 'openReader', 'explore', 'noAccount', 'localStorage', 'openSource',
+  'positioning', 'intro', 'openReader', 'heroEyebrow', 'heroDownload', 'heroTry', 'heroNote',
   'previewTitle', 'libraryTab', 'readerTab', 'settingsTab', 'green', 'themeLabel', 'viewImage',
   'desktop', 'mobile', 'settingsDetail', 'sync', 'syncGuide', 'dataTitle', 'dataDetail',
   'syncDetail', 'releases', 'webNote', 'testDetail', 'testBuilds',
@@ -73,31 +73,31 @@ const landingKeys = [
 
 const landingTranslations = {
   'zh-CN': [
-    '本地阅读器', '页间是一款开源阅读器，用来读你自己的电子书、PDF 和漫画。在浏览器打开一本书，或下载安装，随时接着读。', '打开网页版', '看看页间怎么用', '无需登录', '书架与进度本地保存', '开源',
+    "本地阅读器", "EPUB、PDF 等格式都能离线读。连接你自己的 WebDAV 服务，就能在不同设备间同步书籍和阅读进度。无需注册页间账号。", "打开网页版", "开源电子书阅读器", "下载页间", "在浏览器里试读", "网页版无需安装。不设置同步时，书籍和阅读进度只保存在当前浏览器。",
     '看看页间的界面', '书架', '阅读', '设置', '护眼', '网站主题', '查看大图',
     '桌面书架', '手机网页版书架', '在设置中切换界面语言和阅读外观。', '配置自己的 WebDAV 空间，在多台设备间同步书籍和阅读进度。', 'WebDAV 配置指南', '书和进度都保存在本机', '书籍与阅读进度保存在本机。清除浏览器数据或换浏览器前，可以先导出书库备份。',
     '同步是可选的，需要你自己的 WebDAV 服务。网页版同步要求服务端允许跨域请求，或通过同源代理访问。', '所有版本', '直接在浏览器打开自己的书，iPhone 和 iPad 也可以使用。', '提供 Apple Silicon 和 Intel 版 Mac 的测试安装包，以及 Linux x64 的 AppImage 和 .deb 测试包。', '获取桌面测试版',
   ],
   hi: [
-    'स्थानीय रीडर', 'येजियान अपनी ई-बुक, PDF और कॉमिक्स पढ़ने के लिए एक ओपन-सोर्स रीडर है। ब्राउज़र में किताब खोलें या ऐप इंस्टॉल करें और वहीं से पढ़ें जहाँ छोड़ा था।', 'वेब रीडर खोलें', 'येजियान का इंटरफ़ेस देखें', 'खाते की ज़रूरत नहीं', 'लाइब्रेरी और प्रगति डिवाइस पर', 'ओपन सोर्स',
+    "स्थानीय रीडर", "EPUB, PDF और अन्य फ़ाइलें ऑफ़लाइन पढ़ें। किताबें और पढ़ने की प्रगति डिवाइसों के बीच सिंक करने के लिए अपना WebDAV सर्वर जोड़ें। Yejian खाते की ज़रूरत नहीं है।", "वेब रीडर खोलें", "ओपन-सोर्स ई-बुक रीडर", "Yejian डाउनलोड करें", "ब्राउज़र में आज़माएँ", "वेब रीडर के लिए कुछ इंस्टॉल करने की ज़रूरत नहीं है। सिंक सेट करने तक आपकी किताबें और पढ़ने की प्रगति इसी ब्राउज़र में रहती हैं।",
     'येजियान की एक झलक', 'लाइब्रेरी', 'रीडर', 'सेटिंग्स', 'हल्का हरा', 'साइट की थीम', 'पूरे आकार में देखें',
     'डेस्कटॉप लाइब्रेरी', 'मोबाइल वेब लाइब्रेरी', 'सेटिंग्स में इंटरफ़ेस की भाषा और रीडर का रूप बदलें।', 'किताबें और पढ़ने की प्रगति डिवाइसों के बीच सिंक करने के लिए अपना WebDAV सर्वर सेट करें।', 'WebDAV सेटअप गाइड', 'आपकी लाइब्रेरी आपके डिवाइस पर रहती है', 'किताबें और पढ़ने की प्रगति डिवाइस पर रहती हैं। ब्राउज़र का डेटा मिटाने या ब्राउज़र बदलने से पहले लाइब्रेरी का बैकअप निर्यात करें।',
     'सिंक वैकल्पिक है और इसके लिए अपना WebDAV सर्वर चाहिए। ब्राउज़र से सिंक के लिए सर्वर पर क्रॉस-ओरिजिन अनुरोधों की अनुमति या समान-ओरिजिन प्रॉक्सी चाहिए।', 'सभी रिलीज़', 'iPhone और iPad सहित किसी भी समर्थित डिवाइस के ब्राउज़र में अपनी किताबें खोलें।', 'Apple Silicon और Intel Mac के लिए टेस्ट बिल्ड उपलब्ध हैं। Linux x64 के लिए AppImage और .deb उपलब्ध हैं।', 'डेस्कटॉप टेस्ट बिल्ड डाउनलोड करें',
   ],
   pt: [
-    'Leitor local', 'O Yejian é um leitor de código aberto para os seus livros digitais, PDFs e banda desenhada. Abra um livro no navegador ou instale a aplicação e continue de onde ficou.', 'Abrir o leitor web', 'Ver o Yejian em ação', 'Sem conta', 'Biblioteca e progresso locais', 'Código aberto',
+    "Leitor local", "Leia ficheiros EPUB, PDF e outros offline. Ligue-se ao seu próprio servidor WebDAV para sincronizar os livros e o progresso de leitura entre dispositivos. Não precisa de uma conta Yejian.", "Abrir o leitor web", "Leitor de ebooks de código aberto", "Transferir o Yejian", "Experimentar no navegador", "O leitor web não requer instalação. Os livros e o progresso ficam neste navegador, a menos que configure a sincronização.",
     'Conheça o Yejian', 'Biblioteca', 'Leitor', 'Definições', 'Verde suave', 'Tema do site', 'Ver em tamanho real',
     'Biblioteca no computador', 'Biblioteca web no telemóvel', 'Escolha o idioma da interface e ajuste a aparência do leitor nas definições.', 'Configure o seu servidor WebDAV para sincronizar livros e progresso de leitura entre dispositivos.', 'Guia de configuração do WebDAV', 'A biblioteca fica no seu dispositivo', 'Os livros e o progresso ficam guardados no dispositivo. Exporte uma cópia de segurança antes de apagar os dados do navegador ou mudar de navegador.',
     'A sincronização é opcional e requer um servidor WebDAV próprio. No navegador, o servidor tem de permitir pedidos entre origens ou estar disponível através de um proxy da mesma origem.', 'Todas as versões', 'Abra os seus livros diretamente no navegador, também no iPhone e no iPad.', 'Estão disponíveis versões de teste para Mac com Apple Silicon ou Intel e pacotes AppImage e .deb para Linux x64.', 'Obter as versões de teste',
   ],
   id: [
-    'Pembaca lokal', 'Yejian adalah aplikasi sumber terbuka untuk membaca buku digital, PDF, dan komik milik Anda. Buka buku di browser atau instal aplikasinya, lalu lanjutkan dari halaman terakhir.', 'Buka pembaca web', 'Lihat tampilan Yejian', 'Tanpa akun', 'Pustaka dan progres lokal', 'Sumber terbuka',
+    "Pembaca lokal", "Baca EPUB, PDF, dan format lainnya secara luring. Hubungkan server WebDAV sendiri untuk menyinkronkan buku dan progres membaca antarperangkat. Tidak perlu akun Yejian.", "Buka pembaca web", "Pembaca e-book sumber terbuka", "Unduh Yejian", "Coba di browser", "Pembaca web tidak perlu diinstal. Buku dan progres membaca tersimpan di browser ini kecuali Anda mengaktifkan sinkronisasi.",
     'Lihat isi Yejian', 'Pustaka', 'Pembaca', 'Pengaturan', 'Hijau lembut', 'Tema situs', 'Lihat ukuran penuh',
     'Pustaka desktop', 'Pustaka web seluler', 'Pilih bahasa antarmuka dan atur tampilan pembaca di Pengaturan.', 'Siapkan penyimpanan WebDAV sendiri untuk menyinkronkan buku dan progres antarperangkat.', 'Panduan konfigurasi WebDAV', 'Pustaka tersimpan di perangkat Anda', 'Buku dan progres tersimpan di perangkat. Ekspor cadangan pustaka sebelum menghapus data browser atau beralih ke browser lain.',
     'Sinkronisasi bersifat opsional dan memerlukan server WebDAV Anda sendiri. Sinkronisasi browser memerlukan izin permintaan lintas origin atau proxy dengan origin yang sama.', 'Semua rilis', 'Buka buku langsung di browser, termasuk di iPhone dan iPad.', 'Versi uji tersedia untuk Mac Apple Silicon dan Intel, serta paket AppImage dan .deb untuk Linux x64.', 'Unduh versi uji desktop',
   ],
   tr: [
-    'Yerel kitap okuyucu', 'Yejian, kendi e-kitaplarınız, PDF’leriniz ve çizgi romanlarınız için açık kaynaklı bir okuyucudur. Kitabı tarayıcıda açın veya uygulamayı kurup kaldığınız yerden devam edin.', 'Web okuyucuyu aç', 'Yejian’ın arayüzünü görün', 'Hesap gerekmez', 'Kitaplık ve ilerleme cihazda', 'Açık kaynak',
+    "Yerel kitap okuyucu", "EPUB, PDF ve diğer dosyaları çevrimdışı okuyun. Kitaplarınızı ve okuma ilerlemenizi cihazlar arasında eşitlemek için kendi WebDAV sunucunuzu bağlayın. Yejian hesabı gerekmez.", "Web okuyucuyu aç", "Açık kaynaklı e-kitap okuyucu", "Yejian’ı indir", "Tarayıcıda dene", "Web okuyucu kurulum gerektirmez. Eşitlemeyi ayarlamadığınız sürece kitaplarınız ve okuma ilerlemeniz bu tarayıcıda kalır.",
     'Yejian’a yakından bakın', 'Kitaplık', 'Okuyucu', 'Ayarlar', 'Açık yeşil', 'Site teması', 'Tam boyutta görüntüle',
     'Masaüstü kitaplığı', 'Mobil web kitaplığı', 'Ayarlar’dan arayüz dilini seçin ve okuyucunun görünümünü ayarlayın.', 'Kitapları ve okuma ilerlemesini cihazlar arasında eşitlemek için kendi WebDAV sunucunuzu kurun.', 'WebDAV kurulum kılavuzu', 'Kitaplığınız cihazınızda kalır', 'Kitaplar ve okuma ilerlemesi cihazda saklanır. Tarayıcı verilerini silmeden veya tarayıcı değiştirmeden önce kitaplığınızı yedekleyin.',
     'Eşitleme isteğe bağlıdır ve kendi WebDAV sunucunuzu gerektirir. Tarayıcıda eşitleme için sunucu farklı kaynaklardan gelen isteklere izin vermeli veya aynı kaynaklı bir proxy kullanılmalıdır.', 'Tüm sürümler', 'Kitaplarınızı iPhone ve iPad dahil, doğrudan tarayıcıda açın.', 'Apple Silicon ve Intel Mac’ler için test sürümleri, Linux x64 için AppImage ve .deb paketleri bulunur.', 'Masaüstü test sürümlerini indir',
