@@ -162,11 +162,11 @@ const chapterPercent = computed(() => {
     const next = Number(item.locator)
     return next > start && next < nearest ? next : nearest
   }, totalPages)
-  return percentWithin(page, start, end)
+  return percentWithin(page, start, end) ?? 100
 })
 
-function formatPercent(percent: number | undefined): string {
-  return percent === undefined ? '—' : `${Math.round(percent)}%`
+function formatPercent(percent: number): string {
+  return `${Math.round(percent)}%`
 }
 
 watch([tocOpen, chapterIndex, tocList], ([open, index, list]) => {
@@ -554,21 +554,21 @@ onBeforeUnmount(() => {
           </button>
         </nav>
       </Transition>
-
-      <div class="reader-statusbar">
-        <span class="status-time" aria-hidden="true">{{ clockText }}</span>
-        <div v-if="engineReady" class="status-progress">
-          <span>{{ t('本章 {0}', [formatPercent(chapterPercent)]) }}</span>
-          <span>{{ t('全书 {0}', [formatPercent(current.percent)]) }}</span>
-        </div>
-        <span v-if="showBattery && batteryPercent !== null" class="status-battery" aria-hidden="true">
-          <span class="battery-shell">
-            <span class="battery-fill" :style="{ width: `${batteryPercent}%` }"></span>
-          </span>
-          <span>{{ batteryPercent }}%</span>
-        </span>
-      </div>
     </footer>
+
+    <div class="reader-statusbar" :class="{ 'is-top': barsVisible || settingsOpen }">
+      <span class="status-time" aria-hidden="true">{{ clockText }}</span>
+      <div v-if="engineReady" class="status-progress">
+        <span v-if="chapterPercent !== undefined">{{ t('本章 {0}', [formatPercent(chapterPercent)]) }}</span>
+        <span>{{ t('全书 {0}', [formatPercent(current.percent)]) }}</span>
+      </div>
+      <span v-if="showBattery && batteryPercent !== null" class="status-battery" aria-hidden="true">
+        <span class="battery-shell">
+          <span class="battery-fill" :style="{ width: `${batteryPercent}%` }"></span>
+        </span>
+        <span>{{ batteryPercent }}%</span>
+      </span>
+    </div>
 
     <Transition name="fade">
       <div v-if="tocOpen || settingsOpen" class="reader-scrim" :class="{ 'is-clear': settingsOpen }" @click="closePanels"></div>
@@ -817,6 +817,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .reader {
+  --reader-status-top-height: calc(24px + env(safe-area-inset-top));
   position: relative;
   height: 100%;
   width: 100%;
@@ -828,6 +829,7 @@ onBeforeUnmount(() => {
 .reader-surface {
   position: absolute;
   inset: 0;
+  top: var(--reader-status-top-height);
   background: var(--reader-bg);
   transition: background 0.3s var(--ease-soft);
 }
@@ -847,7 +849,7 @@ onBeforeUnmount(() => {
 
 .reader-top {
   position: absolute;
-  top: 0;
+  top: var(--reader-status-top-height);
   left: 0;
   right: 0;
   z-index: 50;
@@ -919,25 +921,16 @@ onBeforeUnmount(() => {
 .reader-bottom {
   position: absolute;
   inset-inline: 0;
-  bottom: calc(6px + env(safe-area-inset-bottom));
+  bottom: env(safe-area-inset-bottom);
   z-index: 50;
-  padding-inline: clamp(12px, 3vw, 30px);
   pointer-events: none;
 }
 
 .chapter-nav {
-  position: absolute;
-  inset-inline: 0;
-  bottom: calc(100% + 8px);
   display: flex;
   align-items: center;
-  gap: 4px;
-  width: min(360px, calc(100% - 24px));
-  margin-inline: auto;
-  padding: 3px;
-  border-radius: 12px;
   background: color-mix(in srgb, var(--reader-bg) 94%, transparent);
-  border: 1px solid var(--reader-line);
+  border-top: 1px solid var(--reader-line);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.09);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -952,7 +945,6 @@ onBeforeUnmount(() => {
   gap: 6px;
   min-height: 44px;
   border: 0;
-  border-radius: 8px;
   background: transparent;
   color: var(--reader-ink);
   font: inherit;
@@ -970,6 +962,12 @@ onBeforeUnmount(() => {
 }
 
 .reader-statusbar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: calc(6px + env(safe-area-inset-bottom));
+  z-index: 50;
+  padding-inline: clamp(12px, 3vw, 30px);
+  pointer-events: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
@@ -978,6 +976,15 @@ onBeforeUnmount(() => {
   font-size: 10px;
   line-height: 14px;
   color: color-mix(in srgb, var(--reader-ink) 58%, var(--reader-bg));
+}
+
+.reader-statusbar.is-top {
+  top: 0;
+  bottom: auto;
+  z-index: 71;
+  min-height: var(--reader-status-top-height);
+  padding-top: env(safe-area-inset-top);
+  background: var(--reader-bg);
 }
 
 .status-time {
@@ -1045,7 +1052,7 @@ onBeforeUnmount(() => {
 
 .toc-drawer {
   position: absolute;
-  top: 0;
+  top: var(--reader-status-top-height);
   left: 0;
   bottom: 0;
   z-index: 70;

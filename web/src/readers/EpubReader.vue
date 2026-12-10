@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ePub, { EpubCFI, type Contents } from 'epubjs'
 import type { Preferences, ReaderProgress, ReadingProgress, TocItem } from '@/types'
-import { readerFontStack } from '@/core/preferences'
+import { readerContentWidth, readerFontStack } from '@/core/preferences'
 import { resolveTapZone } from '@/core/tap-zones'
 import { percentWithin } from '@/core/reading-progress'
 
@@ -123,11 +123,16 @@ function flattenToc(items: any[], level = 1): TocItem[] {
   return result
 }
 
+function chapterFragment(locator: string): string | undefined {
+  const fragment = locator.split('#')[1]
+  try { return fragment && decodeURIComponent(fragment) } catch { return fragment }
+}
+
 function currentChapter(index: number, cfi: string): TocItem | undefined {
   const contents = rendition?.getContents().find((item: Contents) => item.sectionIndex === index)
   for (let position = chapters.length - 1; position >= 0; position--) {
     const item = chapters[position]
-    const fragment = item.locator.split('#')[1]
+    const fragment = chapterFragment(item.locator)
     const section = book.spine.get(item.locator)
     if (!section || section.index > index) continue
     if (section.index < index || !fragment) return item
@@ -141,7 +146,7 @@ function chapterStart(locator: string): number | undefined {
   chapterStarts.set(locator, undefined)
   const section = book.spine.get(locator)
   if (!section) return undefined
-  const fragment = locator.split('#')[1]
+  const fragment = chapterFragment(locator)
   void book.load(section.href).then((doc: Document) => {
     if (destroyed) return
     const anchor = fragment ? doc.getElementById(fragment) : doc.body || doc.documentElement
@@ -151,6 +156,37 @@ function chapterStart(locator: string): number | undefined {
     chapterStarts.set(locator, fraction * 100)
     emitLocation(latestLocation)
   }).catch(() => undefined)
+}
+
+function percentInSection(chapter: TocItem, next: TocItem | undefined, index: number, cfi: string): number | undefined {
+  const section = book.spine.get(chapter.locator)
+  if (section?.index !== index) return undefined
+  const nextSection = next && book.spine.get(next.locator)
+  const following = section.next?.()
+  if (next ? !nextSection || (nextSection.index !== index && nextSection.index !== following?.index) : following) return undefined
+
+  const contents = rendition?.getContents().find((item: Contents) => item.sectionIndex === index)
+  if (!contents?.document.body) return undefined
+  const doc: Document = contents.document
+  const startFragment = chapterFragment(chapter.locator)
+  const start = startFragment ? doc.getElementById(startFragment) : doc.body
+  const endFragment = next && nextSection?.index === index ? chapterFragment(next.locator) : undefined
+  const end = endFragment ? doc.getElementById(endFragment) : undefined
+  if (!start || (nextSection?.index === index && !end)) return undefined
+
+  const range = doc.createRange()
+  range.selectNodeContents(doc.body)
+  range.setStart(start, 0)
+  if (end) range.setEndBefore(end)
+  const length = range.toString().length
+  if (!length) return undefined
+  const visible = contents.range(cfi)
+  if (!visible) return undefined
+  const position = range.comparePoint(visible.startContainer, visible.startOffset)
+  if (position < 0) return 0
+  if (position > 0) return 100
+  range.setEnd(visible.startContainer, visible.startOffset)
+  return percentWithin(range.toString().length, 0, length)
 }
 
 function emitLocation(location: any) {
@@ -175,13 +211,18 @@ function emitLocation(location: any) {
   }
 
   lastPercent = Math.max(0, Math.min(100, percent))
-  const chapter = currentChapter(location.start.index, cfi)
+  const index = location.start.index
+  const chapter = currentChapter(index, cfi)
+    ?? (location.end?.index === index && location.end.cfi ? currentChapter(index, location.end.cfi) : undefined)
   let chapterPercent: number | undefined
-  if (locationsReady && chapter) {
+  if (chapter) {
     const next = chapters[chapters.indexOf(chapter) + 1]
-    const start = chapterStart(chapter.locator)
-    const end = next ? chapterStart(next.locator) : 100
-    if (start !== undefined && end !== undefined) chapterPercent = percentWithin(lastPercent, start, end)
+    try { chapterPercent = percentInSection(chapter, next, index, cfi) } catch { /* 文件中的定位失效时使用索引 */ }
+    if (chapterPercent === undefined && locationsReady) {
+      const start = chapterStart(chapter.locator)
+      const end = next ? chapterStart(next.locator) : 100
+      if (start !== undefined && end !== undefined) chapterPercent = percentWithin(lastPercent, start, end)
+    }
     const displayed = location.start.displayed
     if (chapterPercent === undefined && displayed?.total > 0 && !chapter.locator.includes('#')) {
       const section = book.spine.get(chapter.locator)
@@ -381,17 +422,22 @@ function hookContent(contents: any) {
   )
 }
 
-function handleResize() {
+function handleResize(delay = 100) {
   if (resizeTimer) window.clearTimeout(resizeTimer)
+  const cfi = latestLocation?.start?.cfi
   resizeTimer = window.setTimeout(() => {
-    if (!destroyed && rendition) {
+    if (!destroyed && rendition && host.value) {
       try {
-        rendition.resize()
+        rendition.resize(host.value.clientWidth, host.value.clientHeight, cfi)
       } catch {
         /* 忽略 */
       }
     }
-  }, 180)
+  }, delay)
+}
+
+function onWindowResize() {
+  handleResize()
 }
 
 async function createRendition(target?: string) {
@@ -547,7 +593,7 @@ onMounted(async () => {
         emitLocation(rendition?.currentLocation?.())
       })
 
-    window.addEventListener('resize', handleResize)
+    window.addEventListener('resize', onWindowResize)
   } catch (error) {
     emit('error', error instanceof Error ? error.message : 'EPUB 打开失败')
   }
@@ -566,16 +612,8 @@ watch(
 
 watch(
   () => props.settings.contentWidth,
-  () => {
-    if (!rendition || destroyed) return
-    window.setTimeout(() => {
-      try {
-        rendition.resize()
-      } catch {
-        /* 忽略重排异常 */
-      }
-    }, 120)
-  },
+  () => handleResize(0),
+  { flush: 'post' },
 )
 
 watch(
@@ -642,7 +680,7 @@ function goToPercent(percent: number) {
 
 onBeforeUnmount(() => {
   destroyed = true
-  window.removeEventListener('resize', handleResize)
+  window.removeEventListener('resize', onWindowResize)
   if (resizeTimer) window.clearTimeout(resizeTimer)
   if (warmTimer) window.clearTimeout(warmTimer)
   unbindScrollWatch()
@@ -662,7 +700,7 @@ defineExpose({ next, prev, goTo, goToPercent })
     <div
       ref="host"
       class="epub-host"
-      :style="{ maxWidth: `${props.settings.contentWidth}px` }"
+      :style="{ maxWidth: readerContentWidth(props.settings.contentWidth) }"
     ></div>
   </div>
 </template>

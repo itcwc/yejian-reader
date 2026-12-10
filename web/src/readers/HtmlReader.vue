@@ -3,7 +3,7 @@ import { percentWithin } from '@/core/reading-progress'
 import { captureReadingAnchor, captureReadingOffset, readingRangeAt } from '@/core/reading-anchor'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Preferences, ReaderProgress, ReadingProgress, TocItem } from '@/types'
-import { readerFontStack } from '@/core/preferences'
+import { readerContentWidth, readerFontStack } from '@/core/preferences'
 import { resolveTapZone } from '@/core/tap-zones'
 
 const props = defineProps<{
@@ -41,7 +41,8 @@ function readerStyle(): string {
   const line = cssVar('--reader-line') || '#ded7c5'
   const accent = cssVar('--reader-accent') || '#3a6252'
   const font = readerFontStack(props.settings.fontKind)
-  const width = props.settings.contentWidth
+  const gutter = 'clamp(18px, 6vw, 72px)'
+  const width = readerContentWidth(props.settings.contentWidth, gutter)
 
   return `
     html { background: ${bg} !important; }
@@ -52,8 +53,9 @@ function readerStyle(): string {
       font-size: ${props.settings.fontSize}px !important;
       line-height: ${props.settings.lineHeight} !important;
       margin: 0 auto !important;
-      padding: 30px clamp(18px, 6vw, 72px) 140px !important;
-      max-width: ${width + 140}px !important;
+      padding: 30px ${gutter} 140px !important;
+      width: ${width} !important;
+      max-width: none !important;
       box-sizing: border-box !important;
       overflow-wrap: break-word !important;
       text-align: justify;
@@ -143,7 +145,7 @@ function emitProgress() {
   const startOf = (element: HTMLElement) => Math.max(0, scroller.scrollTop + element.getBoundingClientRect().top - 140)
   emit('progress', {
     percent,
-    chapterPercent: chapter && percentWithin(scroller.scrollTop, startOf(chapter.element), Math.min(max, next ? startOf(next.element) : max)),
+    chapterPercent: chapter && (percentWithin(scroller.scrollTop, startOf(chapter.element), Math.min(max, next ? startOf(next.element) : max)) ?? 100),
     locator: String(Math.round(scroller.scrollTop)),
     detail: { chapter: chapter?.label, chapterLocator: chapter?.id },
   })

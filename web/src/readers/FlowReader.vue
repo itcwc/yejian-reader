@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Preferences, ReaderProgress, ReadingProgress, TocItem } from '@/types'
-import { readerFontStack } from '@/core/preferences'
+import { readerContentWidth, readerFontStack } from '@/core/preferences'
 import { resolveTapZone } from '@/core/tap-zones'
 import { percentWithin } from '@/core/reading-progress'
 import { captureReadingAnchor, captureReadingOffset, readingRangeAt } from '@/core/reading-anchor'
@@ -103,7 +103,7 @@ function emitProgress() {
     lastPercent = percent
     emit('progress', {
       percent,
-      chapterPercent: chapter && percentWithin(el.scrollTop, Math.max(0, chapter.offset - 24), Math.min(max, next ? Math.max(0, next.offset - 24) : max)),
+      chapterPercent: chapter && (percentWithin(el.scrollTop, Math.max(0, chapter.offset - 24), Math.min(max, next ? Math.max(0, next.offset - 24) : max)) ?? 100),
       locator: `scroll:${Math.round(el.scrollTop)}`,
       detail: chapterDetail,
     })
@@ -114,7 +114,7 @@ function emitProgress() {
   lastPercent = percent
   emit('progress', {
     percent,
-    chapterPercent: chapter && percentWithin(page, chapter.page, next?.page ?? totalPages - 1),
+    chapterPercent: chapter && (percentWithin(page, chapter.page, next?.page ?? totalPages - 1) ?? 100),
     locator: String(page),
     detail: {
       page: page + 1,
@@ -169,7 +169,7 @@ function layoutPaged(percent: number, anchor?: Range) {
 
   if (viewportEl) viewportEl.scrollTop = 0
 
-  columnWidth = Math.max(260, trackEl.clientWidth)
+  columnWidth = Math.max(1, trackEl.clientWidth)
   columnGap = Math.round(Math.min(120, Math.max(44, columnWidth * 0.09)))
 
   el.style.columnWidth = `${columnWidth}px`
@@ -381,8 +381,9 @@ watch(
     props.settings.readingMode,
   ],
   async () => {
-    const anchor = content.value && viewport.value
-      ? captureReadingAnchor(content.value, viewport.value.getBoundingClientRect())
+    const visibleArea = isScroll.value ? viewport.value : track.value
+    const anchor = content.value && visibleArea
+      ? captureReadingAnchor(content.value, visibleArea.getBoundingClientRect())
       : undefined
     await nextTick()
     if (!disposed) relayout(true, anchor)
@@ -398,8 +399,9 @@ onBeforeUnmount(() => {
 })
 
 function getTextOffset() {
-  if (!content.value || !viewport.value) return undefined
-  return captureReadingOffset(content.value, viewport.value.getBoundingClientRect())
+  const visibleArea = isScroll.value ? viewport.value : track.value
+  if (!content.value || !visibleArea) return undefined
+  return captureReadingOffset(content.value, visibleArea.getBoundingClientRect())
 }
 
 defineExpose({ next, prev, goToPercent, goTo, getTextOffset })
@@ -416,7 +418,7 @@ defineExpose({ next, prev, goToPercent, goTo, getTextOffset })
     @touchstart.passive="onTouchStart"
     @touchend.passive="onTouchEnd"
   >
-    <div ref="track" class="flow-track" :style="{ maxWidth: `${settings.contentWidth}px` }">
+    <div ref="track" class="flow-track" :style="{ maxWidth: readerContentWidth(settings.contentWidth) }">
       <div
         ref="content"
         class="flow-content"
@@ -447,6 +449,7 @@ defineExpose({ next, prev, goToPercent, goTo, getTextOffset })
   height: 100%;
   width: 100%;
   margin: 0 auto;
+  overflow-x: clip;
 }
 
 .scroll-mode .flow-track {

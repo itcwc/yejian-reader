@@ -87,3 +87,9 @@ export function readerFontStack(kind: Preferences['fontKind']): string {
     ? '"Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", "SimSun", serif'
     : '"PingFang SC", "HarmonyOS Sans SC", "MiSans", "Source Han Sans SC", "Microsoft YaHei", sans-serif'
 }
+
+export function readerContentWidth(width: number, gutter = '0px'): string {
+  const ratio = Math.max(0, Math.min(1, (width - 560) / 420))
+  const fraction = 0.72 + ratio * 0.28
+  return `min(calc(${width}px + 2 * ${gutter}), calc(${fraction * 100}% + ${2 * (1 - fraction)} * ${gutter}))`
+}
