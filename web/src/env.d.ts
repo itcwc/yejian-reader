@@ -66,6 +66,8 @@ interface Window {
   __yejianDavResolve?: (id: string, json: string) => void
   YeJianShell?: {
     setSystemBars?: (reading: boolean, color: string) => void
+    setReaderSettingsOpen?: (open: boolean) => void
+    getBatteryPercent?: () => number
     setImmersive?: (value: boolean) => void
     setShellColor?: (color: string) => void
   }

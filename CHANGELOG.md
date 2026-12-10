@@ -2,6 +2,13 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.28] - 2026-12-10
+
+### Changed
+
+- Android 打开阅读设置时显示系统原生状态栏，关闭设置后恢复页间底部的时间、进度和电量。
+- Android 阅读页直接读取系统电量，底栏显示不依赖 WebView 的电池接口。
+
 ## [0.1.27] - 2026-12-10
 
 ### Changed

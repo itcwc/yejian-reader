@@ -1,9 +1,11 @@
 package com.yejian.reader;
 
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
+import android.os.BatteryManager;
 import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -26,6 +28,7 @@ public class ImmersiveBridge {
     private final WebView webView;
     private Insets readerInsets = Insets.NONE;
     private boolean immersive = false;
+    private boolean readerSettingsOpen = false;
     private int shellColor = Color.parseColor("#F2EFE6");
 
     ImmersiveBridge(Activity activity, FrameLayout readerWindow, WebView webView) {
@@ -56,6 +59,7 @@ public class ImmersiveBridge {
         }
         activity.runOnUiThread(() -> {
             immersive = reading;
+            if (!reading) readerSettingsOpen = false;
             shellColor = parsedColor;
             apply();
         });
@@ -65,8 +69,23 @@ public class ImmersiveBridge {
     public void setImmersive(boolean enabled) {
         activity.runOnUiThread(() -> {
             immersive = enabled;
+            if (!enabled) readerSettingsOpen = false;
             apply();
         });
+    }
+
+    @JavascriptInterface
+    public void setReaderSettingsOpen(boolean open) {
+        activity.runOnUiThread(() -> {
+            readerSettingsOpen = open;
+            apply();
+        });
+    }
+
+    @JavascriptInterface
+    public int getBatteryPercent() {
+        BatteryManager battery = (BatteryManager) activity.getSystemService(Context.BATTERY_SERVICE);
+        return battery == null ? -1 : battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
     }
 
     /** 网页主题变化时同步窗口底色（阅读页传纸面颜色，其它页面传应用背景色）。 */
@@ -135,7 +154,9 @@ public class ImmersiveBridge {
         controller.setAppearanceLightNavigationBars(lightBars);
         if (immersive) {
             controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-            controller.hide(WindowInsetsCompat.Type.systemBars());
+            controller.hide(WindowInsetsCompat.Type.navigationBars());
+            if (readerSettingsOpen) controller.show(WindowInsetsCompat.Type.statusBars());
+            else controller.hide(WindowInsetsCompat.Type.statusBars());
         } else {
             controller.show(WindowInsetsCompat.Type.systemBars());
         }

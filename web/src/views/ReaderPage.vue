@@ -43,6 +43,8 @@ const loadError = ref('')
 const tocOpen = ref(false)
 const tocList = ref<HTMLElement | null>(null)
 const settingsOpen = ref(false)
+const shell = window.YeJianShell
+watch(settingsOpen, (open) => shell?.setReaderSettingsOpen?.(open))
 const settingsSection = ref<'layout' | 'appearance' | 'controls'>('layout')
 const barsVisible = ref(false)
 const showTapGuide = ref(false)
@@ -61,12 +63,14 @@ const showLoader = computed(
 
 const clockText = ref('')
 const batteryPercent = ref<number | null>(null)
-const showBattery = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+const showBattery = Boolean(shell?.getBatteryPercent) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
 let clockTimer = 0
 
 function updateClock() {
   const now = new Date()
   clockText.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+  const level = shell?.getBatteryPercent?.()
+  if (level !== undefined && level >= 0 && level <= 100) batteryPercent.value = level
 }
 
 function bindBattery() {
@@ -384,13 +388,14 @@ function onPageHide() {
 onMounted(async () => {
   await loadBook()
   updateClock()
-  if (showBattery) bindBattery()
+  if (showBattery && !shell?.getBatteryPercent) bindBattery()
   clockTimer = window.setInterval(updateClock, 15000)
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('pagehide', onPageHide)
 })
 
 onBeforeUnmount(() => {
+  if (settingsOpen.value) shell?.setReaderSettingsOpen?.(false)
   if (saveTimer) window.clearTimeout(saveTimer)
   if (guideTimer) window.clearTimeout(guideTimer)
   if (clockTimer) window.clearInterval(clockTimer)
@@ -554,21 +559,20 @@ onBeforeUnmount(() => {
           </button>
         </nav>
       </Transition>
-    </footer>
-
-    <div class="reader-statusbar" :class="{ 'is-top': barsVisible || settingsOpen }">
-      <span class="status-time" aria-hidden="true">{{ clockText }}</span>
-      <div v-if="engineReady" class="status-progress">
-        <span v-if="chapterPercent !== undefined">{{ t('本章 {0}', [formatPercent(chapterPercent)]) }}</span>
-        <span>{{ t('全书 {0}', [formatPercent(current.percent)]) }}</span>
-      </div>
-      <span v-if="showBattery && batteryPercent !== null" class="status-battery" aria-hidden="true">
-        <span class="battery-shell">
-          <span class="battery-fill" :style="{ width: `${batteryPercent}%` }"></span>
+      <div class="reader-statusbar">
+        <span class="status-time" aria-hidden="true">{{ clockText }}</span>
+        <div v-if="engineReady" class="status-progress">
+          <span v-if="chapterPercent !== undefined">{{ t('本章 {0}', [formatPercent(chapterPercent)]) }}</span>
+          <span>{{ t('全书 {0}', [formatPercent(current.percent)]) }}</span>
+        </div>
+        <span v-if="showBattery && batteryPercent !== null" class="status-battery" aria-hidden="true">
+          <span class="battery-shell">
+            <span class="battery-fill" :style="{ width: `${batteryPercent}%` }"></span>
+          </span>
+          <span>{{ batteryPercent }}%</span>
         </span>
-        <span>{{ batteryPercent }}%</span>
-      </span>
-    </div>
+      </div>
+    </footer>
 
     <Transition name="fade">
       <div v-if="tocOpen || settingsOpen" class="reader-scrim" :class="{ 'is-clear': settingsOpen }" @click="closePanels"></div>
@@ -817,7 +821,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .reader {
-  --reader-status-top-height: calc(24px + env(safe-area-inset-top));
+  --reader-top-inset: env(safe-area-inset-top);
   position: relative;
   height: 100%;
   width: 100%;
@@ -829,7 +833,7 @@ onBeforeUnmount(() => {
 .reader-surface {
   position: absolute;
   inset: 0;
-  top: var(--reader-status-top-height);
+  top: var(--reader-top-inset);
   background: var(--reader-bg);
   transition: background 0.3s var(--ease-soft);
 }
@@ -849,7 +853,7 @@ onBeforeUnmount(() => {
 
 .reader-top {
   position: absolute;
-  top: var(--reader-status-top-height);
+  top: var(--reader-top-inset);
   left: 0;
   right: 0;
   z-index: 50;
@@ -962,11 +966,7 @@ onBeforeUnmount(() => {
 }
 
 .reader-statusbar {
-  position: absolute;
-  inset-inline: 0;
-  bottom: calc(6px + env(safe-area-inset-bottom));
-  z-index: 50;
-  padding-inline: clamp(12px, 3vw, 30px);
+  padding: 4px clamp(12px, 3vw, 30px) 6px;
   pointer-events: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -976,15 +976,6 @@ onBeforeUnmount(() => {
   font-size: 10px;
   line-height: 14px;
   color: color-mix(in srgb, var(--reader-ink) 58%, var(--reader-bg));
-}
-
-.reader-statusbar.is-top {
-  top: 0;
-  bottom: auto;
-  z-index: 71;
-  min-height: var(--reader-status-top-height);
-  padding-top: env(safe-area-inset-top);
-  background: var(--reader-bg);
 }
 
 .status-time {
@@ -1052,7 +1043,7 @@ onBeforeUnmount(() => {
 
 .toc-drawer {
   position: absolute;
-  top: var(--reader-status-top-height);
+  top: var(--reader-top-inset);
   left: 0;
   bottom: 0;
   z-index: 70;
