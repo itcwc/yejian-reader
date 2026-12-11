@@ -43,6 +43,7 @@ const loadError = ref('')
 const tocOpen = ref(false)
 const tocList = ref<HTMLElement | null>(null)
 const settingsOpen = ref(false)
+const desktopSettings = window.yejian?.platform === 'desktop'
 const shell = window.YeJianShell
 const settingsSection = ref<'layout' | 'appearance' | 'controls'>('layout')
 const barsVisible = ref(false)
@@ -600,7 +601,12 @@ onBeforeUnmount(() => {
     </Transition>
 
     <Transition name="sheet">
-      <section v-if="settingsOpen" class="settings-sheet" :aria-label="t('阅读设置')">
+      <section
+        v-if="settingsOpen"
+        class="settings-sheet"
+        :class="{ 'is-desktop': desktopSettings }"
+        :aria-label="t('阅读设置')"
+      >
         <div class="sheet-sections" role="group" :aria-label="t('阅读设置')">
           <button
             v-for="section in visibleSettingsSections"
@@ -1087,6 +1093,37 @@ onBeforeUnmount(() => {
   box-shadow: var(--reader-bottom-overlay-shadow);
 }
 
+.settings-sheet.is-desktop {
+  --settings-desktop-top: calc(var(--reader-overlay-top) + 68px);
+  top: var(--settings-desktop-top);
+  right: clamp(16px, 2vw, 28px);
+  left: auto;
+  bottom: auto;
+  width: min(380px, calc(100% - 32px));
+  max-height: calc(100% - var(--settings-desktop-top) - 16px);
+  transform: none;
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+}
+
+.settings-sheet.is-desktop .sheet-sections,
+.settings-sheet.is-desktop .sheet-body {
+  padding-inline: 16px;
+}
+
+.settings-sheet.is-desktop .sheet-body {
+  min-height: 0;
+}
+
+.settings-sheet.is-desktop .range-step {
+  min-width: 28px;
+  min-height: 28px;
+}
+
+.settings-sheet.is-desktop .range-value {
+  font-size: 12px;
+}
+
 .sheet-sections {
   display: flex;
   flex-shrink: 0;
@@ -1441,6 +1478,12 @@ onBeforeUnmount(() => {
 .sheet-leave-to {
   transform: translate(-50%, 100%);
   opacity: 0.6;
+}
+
+.settings-sheet.is-desktop.sheet-enter-from,
+.settings-sheet.is-desktop.sheet-leave-to {
+  transform: translateY(-6px);
+  opacity: 0;
 }
 
 .fade-enter-active,
