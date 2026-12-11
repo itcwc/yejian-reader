@@ -1,8 +1,10 @@
 package com.yejian.reader;
 
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.os.BatteryManager;
 import android.os.Build;
 import android.view.Window;
 import android.view.WindowManager;
@@ -103,6 +105,12 @@ public class ImmersiveBridge {
     @JavascriptInterface
     public void setReaderSettingsOpen(boolean open) {
         setReaderMenuVisible(open);
+    }
+
+    @JavascriptInterface
+    public int getBatteryPercent() {
+        BatteryManager battery = (BatteryManager) activity.getSystemService(Context.BATTERY_SERVICE);
+        return battery == null ? -1 : battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
     }
 
     /** 网页主题变化时同步窗口底色（阅读页传纸面颜色，其它页面传应用背景色）。 */

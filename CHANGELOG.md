@@ -2,6 +2,12 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.32] - 2026-12-11
+
+### Fixed
+
+- 恢复 Android 阅读模式右下角的电量显示，展开阅读菜单时隐藏页间底部电量并显示系统状态栏。
+
 ## [0.1.31] - 2026-12-11
 
 ### Changed

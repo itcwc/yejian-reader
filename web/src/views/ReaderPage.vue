@@ -54,7 +54,10 @@ function syncReaderMenu(visible: boolean) {
   else shell?.setReaderSettingsOpen?.(visible)
 }
 
-watch(menuVisible, syncReaderMenu)
+watch(menuVisible, (visible) => {
+  syncReaderMenu(visible)
+  if (!visible) updateStatus()
+})
 
 const showTapGuide = ref(false)
 const current = ref<ReaderProgress>({ percent: 0, locator: '', detail: {} })
@@ -71,11 +74,19 @@ const showLoader = computed(
 )
 
 const clockText = ref('')
+const batteryPercent = ref<number | null>(null)
+let browserBattery: { level: number } | undefined
 let clockTimer = 0
 
-function updateClock() {
+function updateStatus() {
   const now = new Date()
   clockText.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+  const nativeLevel = shell?.getBatteryPercent?.()
+  if (nativeLevel !== undefined && nativeLevel >= 0 && nativeLevel <= 100) {
+    batteryPercent.value = nativeLevel
+  } else if (browserBattery) {
+    batteryPercent.value = Math.round(browserBattery.level * 100)
+  }
 }
 
 const themeOptions = (Object.keys(THEME_META) as ThemeId[]).map((id) => ({
@@ -375,8 +386,15 @@ function onPageHide() {
 
 onMounted(async () => {
   await loadBook()
-  updateClock()
-  clockTimer = window.setInterval(updateClock, 15000)
+  updateStatus()
+  if (batteryPercent.value === null && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
+    const browser = navigator as Navigator & { getBattery?: () => Promise<{ level: number }> }
+    void browser.getBattery?.().then((battery) => {
+      browserBattery = battery
+      updateStatus()
+    }).catch(() => {})
+  }
+  clockTimer = window.setInterval(updateStatus, 15000)
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('pagehide', onPageHide)
 })
@@ -559,6 +577,12 @@ onBeforeUnmount(() => {
           <span v-if="chapterPercent !== undefined">{{ t('本章 {0}', [formatPercent(chapterPercent)]) }}</span>
           <span>{{ t('全书 {0}', [formatPercent(current.percent)]) }}</span>
         </div>
+        <span v-if="batteryPercent !== null" class="status-battery">
+          <span class="battery-shell" aria-hidden="true">
+            <span class="battery-fill" :style="{ width: `${batteryPercent}%` }"></span>
+          </span>
+          <span>{{ batteryPercent }}%</span>
+        </span>
       </div>
     </footer>
 
@@ -969,6 +993,38 @@ onBeforeUnmount(() => {
   gap: clamp(6px, 2vw, 14px);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.status-battery {
+  grid-column: 3;
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.battery-shell {
+  position: relative;
+  width: 16px;
+  height: 8px;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+
+.battery-shell::after {
+  content: '';
+  position: absolute;
+  inset: 1px -3px 1px auto;
+  width: 2px;
+  border-radius: 0 1px 1px 0;
+  background: currentColor;
+}
+
+.battery-fill {
+  position: absolute;
+  inset: 1px auto 1px 1px;
+  max-width: calc(100% - 2px);
+  background: currentColor;
 }
 
 .reader-scrim {

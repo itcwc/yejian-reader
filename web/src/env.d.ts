@@ -68,6 +68,7 @@ interface Window {
     setSystemBars?: (reading: boolean, color: string) => void
     setReaderMenuVisible?: (visible: boolean) => void
     setReaderSettingsOpen?: (open: boolean) => void
+    getBatteryPercent?: () => number
     setImmersive?: (value: boolean) => void
     setShellColor?: (color: string) => void
   }
