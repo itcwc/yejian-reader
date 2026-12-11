@@ -5,7 +5,7 @@ contextBridge.exposeInMainWorld('yejian', {
   platform: 'desktop',
   os: process.platform,
   version,
-  setAppTheme: (theme) => ipcRenderer.send('theme:set', theme),
+  setAppTheme: (theme, reading) => ipcRenderer.send('theme:set', theme, reading),
   davRequest: (payload) => ipcRenderer.invoke('dav:request', payload),
   lan: {
     addresses: () => ipcRenderer.invoke('lan:addresses'),

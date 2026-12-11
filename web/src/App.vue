@@ -20,16 +20,17 @@ const customTitleBar = window.yejian?.os === 'win32'
 const shell = window.YeJianShell
 const needsLanguage = computed(() => !hasSelectedLocale.value && (!!shell || /Android.*\bwv\b/i.test(navigator.userAgent)))
 const preferences = usePreferencesStore()
+const windowTheme = computed(() => immersive.value ? preferences.prefs.readerTheme : preferences.prefs.theme)
 watch(locale, (value) => {
   document.documentElement.lang = value
   if (!immersive.value) document.title = t('页间 · 跨设备阅读')
 }, { immediate: true })
 watch(
-  [immersive, () => preferences.prefs.readerTheme, () => preferences.prefs.theme],
-  ([isImmersive]) => {
-    const theme = isImmersive ? preferences.prefs.readerTheme : preferences.prefs.theme
+  [immersive, windowTheme],
+  ([isImmersive, theme]) => {
     const meta = THEME_META[theme]
     const color = isImmersive ? meta.readerColor : meta.color
+    window.yejian?.setAppTheme?.(theme, isImmersive)
     if (shell?.setSystemBars) {
       shell.setSystemBars(isImmersive, color)
     } else {
@@ -80,7 +81,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', handleVis
 <template>
   <LanguageWelcome v-if="needsLanguage" />
   <div v-else class="app" :class="{ 'has-titlebar': customTitleBar }">
-    <TitleBar v-if="customTitleBar" />
+    <TitleBar v-if="customTitleBar" :theme="windowTheme" :reading="immersive" />
     <AppRail v-if="!immersive" />
 
     <main class="app-main" :class="{ 'is-immersive': immersive }">

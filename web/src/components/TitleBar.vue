@@ -2,6 +2,9 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { t } from '@/core/i18n'
+import type { ThemeId } from '@/types'
+
+defineProps<{ theme: ThemeId; reading: boolean }>()
 
 const route = useRoute()
 
@@ -20,7 +23,7 @@ const pageLabel = computed(() => {
 </script>
 
 <template>
-  <header class="titlebar">
+  <header class="titlebar" :class="{ 'is-reading': reading }" :data-theme="theme">
     <span class="titlebar-seal" aria-hidden="true">{{ t('页') }}</span>
     <span class="titlebar-name">{{ t('页间') }}</span>
     <span v-if="pageLabel" class="titlebar-divider"></span>
@@ -48,6 +51,11 @@ const pageLabel = computed(() => {
   letter-spacing: 0.04em;
   user-select: none;
   -webkit-app-region: drag;
+}
+
+.titlebar.is-reading {
+  background: var(--reader-bg);
+  border-bottom-color: var(--reader-line);
 }
 
 .titlebar-seal {

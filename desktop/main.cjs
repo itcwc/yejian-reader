@@ -8,13 +8,14 @@ const path = require('node:path')
 
 const TITLEBAR_HEIGHT = 36
 const THEME_BACKGROUND = {
-  paper: '#f2efe6',
-  night: '#101311',
-  green: '#dbe8d4',
+  paper: { app: '#f2efe6', reader: '#f7f4ea' },
+  night: { app: '#101311', reader: '#121612' },
+  green: { app: '#dbe8d4', reader: '#e3eedb' },
 }
 
-function applyWindowTheme(theme) {
-  const background = THEME_BACKGROUND[theme] || THEME_BACKGROUND.paper
+function applyWindowTheme(theme, reading) {
+  if (!Object.hasOwn(THEME_BACKGROUND, theme)) return
+  const background = THEME_BACKGROUND[theme][reading === true ? 'reader' : 'app']
   nativeTheme.themeSource = theme === 'night' ? 'dark' : 'light'
   for (const win of BrowserWindow.getAllWindows()) {
     if (win.isDestroyed()) continue
@@ -193,7 +194,7 @@ function createWindow() {
       ? {
           titleBarStyle: 'hidden',
           titleBarOverlay: {
-            color: THEME_BACKGROUND.paper,
+            color: THEME_BACKGROUND.paper.app,
             symbolColor: '#20241f',
             height: TITLEBAR_HEIGHT,
           },
@@ -216,8 +217,8 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  ipcMain.on('theme:set', (_event, theme) => {
-    if (typeof theme === 'string') applyWindowTheme(theme)
+  ipcMain.on('theme:set', (_event, theme, reading) => {
+    if (typeof theme === 'string') applyWindowTheme(theme, reading)
   })
 
   ipcMain.handle('dav:request', (_event, payload) => davRequest(payload || {}))

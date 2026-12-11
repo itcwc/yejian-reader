@@ -6,7 +6,13 @@ export const READER_FONT_OPTIONS = [
   { value: 'system', label: '跟随系统' },
 ] as const
 
-export const READER_WIDTH = { min: 560, max: 1000, step: 20 } as const
+const COMPACT_READER_MAX_WIDTH = 1000
+const desktopReader = typeof window !== 'undefined' && window.yejian?.platform === 'desktop'
+export const READER_WIDTH = {
+  min: 560,
+  max: desktopReader ? 1600 : COMPACT_READER_MAX_WIDTH,
+  step: 20,
+} as const
 
 const KEY = 'yejian.preferences.v1'
 
@@ -30,7 +36,11 @@ function clampReaderWidth(value: unknown): number {
 }
 
 export function readerWidthRatio(width: number): number {
-  return (clampReaderWidth(width) - READER_WIDTH.min) / (READER_WIDTH.max - READER_WIDTH.min)
+  return widthRatio(width, READER_WIDTH.min, READER_WIDTH.max)
+}
+
+function widthRatio(width: number, min: number, max: number): number {
+  return Math.max(0, Math.min(1, (clampReaderWidth(width) - min) / (max - min)))
 }
 
 export const THEME_META: Record<
@@ -86,8 +96,6 @@ export function savePreferences(prefs: Preferences): void {
 export function applyTheme(theme: ThemeId): void {
   if (typeof document === 'undefined') return
   document.documentElement.dataset.theme = theme
-  const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', THEME_META[theme].color)
 }
 
 export function initTheme(): void {
@@ -102,13 +110,13 @@ export function readerFontStack(kind: Preferences['fontKind']): string {
 }
 
 export function readerContentWidth(width: number, gutter = '0px'): string {
-  const fraction = 0.72 + readerWidthRatio(width) * 0.28
+  // 桌面新增宽度档位，但原有 1000 以内的窄窗排版比例保持不变。
+  const fraction = 0.72 + widthRatio(width, READER_WIDTH.min, COMPACT_READER_MAX_WIDTH) * 0.28
   return `min(calc(${clampReaderWidth(width)}px + 2 * ${gutter}), calc(${fraction * 100}% + ${2 * (1 - fraction)} * ${gutter}))`
 }
 
 export function readerSideGutter(width: number, normal: string): string {
-  const wideStart = 800
-  const progress = Math.max(0, (clampReaderWidth(width) - wideStart) / (READER_WIDTH.max - wideStart))
+  const progress = widthRatio(width, 800, COMPACT_READER_MAX_WIDTH)
   const compact = 'clamp(10px, 2.5vw, 14px)'
   if (progress === 0) return normal
   if (progress === 1) return compact

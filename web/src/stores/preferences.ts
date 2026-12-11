@@ -13,16 +13,10 @@ export const usePreferencesStore = defineStore('preferences', () => {
 
   watch(
     prefs,
-    () => {
-      savePreferences({ ...prefs })
-      applyTheme(prefs.theme)
-      window.yejian?.setAppTheme?.(prefs.theme)
-    },
+    () => savePreferences({ ...prefs }),
     { deep: true },
   )
-
-  applyTheme(prefs.theme)
-  window.yejian?.setAppTheme?.(prefs.theme)
+  watch(() => prefs.theme, applyTheme, { immediate: true })
 
   function setTheme(theme: ThemeId) {
     prefs.theme = theme

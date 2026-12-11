@@ -41,7 +41,7 @@ interface Window {
     platform: 'desktop'
     os?: string
     version: string
-    setAppTheme?: (theme: 'paper' | 'night' | 'green') => void
+    setAppTheme?: (theme: 'paper' | 'night' | 'green', reading?: boolean) => void
     davRequest?: (payload: {
       method: string
       url: string

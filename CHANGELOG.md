@@ -2,6 +2,16 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.31] - 2026-12-11
+
+### Changed
+
+- 桌面阅读版心宽度上限提升到 1600，较窄窗口自动收窄；手机端上限仍为 1000。
+
+### Fixed
+
+- 桌面窗口背景和 Windows 标题栏跟随当前阅读主题；返回书架后恢复应用主题。
+
 ## [0.1.30] - 2026-12-11
 
 ### Changed
