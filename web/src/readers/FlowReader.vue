@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Preferences, ReaderProgress, ReadingProgress, TocItem } from '@/types'
-import { readerContentWidth, readerFontStack } from '@/core/preferences'
+import { readerContentWidth, readerFontStack, readerSideGutter } from '@/core/preferences'
 import { resolveTapZone } from '@/core/tap-zones'
 import { percentWithin } from '@/core/reading-progress'
 import { captureReadingAnchor, captureReadingOffset, readingRangeAt } from '@/core/reading-anchor'
@@ -412,6 +412,7 @@ defineExpose({ next, prev, goToPercent, goTo, getTextOffset })
     ref="viewport"
     class="flow-viewport"
     :class="{ 'scroll-mode': isScroll }"
+    :style="{ '--flow-gutter': readerSideGutter(settings.contentWidth, 'clamp(18px, 6vw, 64px)') }"
     @scroll.passive="onScroll"
     @wheel.passive="onWheel"
     @click="onClick"
@@ -435,7 +436,7 @@ defineExpose({ next, prev, goToPercent, goTo, getTextOffset })
   position: absolute;
   inset: 0;
   overflow: hidden;
-  padding: 20px clamp(18px, 6vw, 64px) 30px;
+  padding: 20px var(--flow-gutter) 30px;
   color: var(--reader-ink);
 }
 

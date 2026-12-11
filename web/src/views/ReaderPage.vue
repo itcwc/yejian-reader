@@ -13,7 +13,7 @@ import { getBookBundle } from '@/core/library'
 import { getProgress, saveProgress } from '@/core/db'
 import { buildFlowContent, buildHtmlContent } from '@/core/content'
 import { formatLabel } from '@/core/formats'
-import { READER_FONT_OPTIONS, THEME_META } from '@/core/preferences'
+import { READER_FONT_OPTIONS, READER_WIDTH, THEME_META } from '@/core/preferences'
 import { percentWithin } from '@/core/reading-progress'
 import { useLibraryStore } from '@/stores/library'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -44,9 +44,17 @@ const tocOpen = ref(false)
 const tocList = ref<HTMLElement | null>(null)
 const settingsOpen = ref(false)
 const shell = window.YeJianShell
-watch(settingsOpen, (open) => shell?.setReaderSettingsOpen?.(open))
 const settingsSection = ref<'layout' | 'appearance' | 'controls'>('layout')
 const barsVisible = ref(false)
+const menuVisible = computed(() => barsVisible.value || tocOpen.value || settingsOpen.value)
+
+function syncReaderMenu(visible: boolean) {
+  if (shell?.setReaderMenuVisible) shell.setReaderMenuVisible(visible)
+  else shell?.setReaderSettingsOpen?.(visible)
+}
+
+watch(menuVisible, syncReaderMenu)
+
 const showTapGuide = ref(false)
 const current = ref<ReaderProgress>({ percent: 0, locator: '', detail: {} })
 const engine = ref<any>(null)
@@ -62,33 +70,11 @@ const showLoader = computed(
 )
 
 const clockText = ref('')
-const batteryPercent = ref<number | null>(null)
-const showBattery = Boolean(shell?.getBatteryPercent) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
 let clockTimer = 0
 
 function updateClock() {
   const now = new Date()
   clockText.value = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-  const level = shell?.getBatteryPercent?.()
-  if (level !== undefined && level >= 0 && level <= 100) batteryPercent.value = level
-}
-
-function bindBattery() {
-  const nav = navigator as Navigator & {
-    getBattery?: () => Promise<{ level: number; addEventListener: (type: string, cb: () => void) => void }>
-  }
-  nav
-    .getBattery?.()
-    .then((battery) => {
-      const sync = () => {
-        batteryPercent.value = Math.round(battery.level * 100)
-      }
-      sync()
-      battery.addEventListener('levelchange', sync)
-    })
-    .catch(() => {
-      /* 不支持电量 API 时只显示时间 */
-    })
 }
 
 const themeOptions = (Object.keys(THEME_META) as ThemeId[]).map((id) => ({
@@ -201,10 +187,10 @@ function dismissTapGuide() {
   if (guideTimer) window.clearTimeout(guideTimer)
 }
 
-function closePanels() {
+function dismissReaderMenu() {
   tocOpen.value = false
   settingsOpen.value = false
-  barsVisible.value = true
+  barsVisible.value = false
 }
 
 function toggleToc() {
@@ -350,6 +336,12 @@ async function sendOnLan() {
 }
 
 function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && menuVisible.value) {
+    event.preventDefault()
+    dismissReaderMenu()
+    return
+  }
+
   const tag = (event.target as HTMLElement | null)?.tagName.toLowerCase()
   if (tag === 'input' || tag === 'textarea' || tag === 'select') {
     if (event.key === 'Escape') (event.target as HTMLElement).blur()
@@ -358,11 +350,6 @@ function onKeydown(event: KeyboardEvent) {
 
   if (showTapGuide.value) {
     dismissTapGuide()
-    return
-  }
-
-  if (event.key === 'Escape') {
-    if (tocOpen.value || settingsOpen.value) closePanels()
     return
   }
 
@@ -388,14 +375,13 @@ function onPageHide() {
 onMounted(async () => {
   await loadBook()
   updateClock()
-  if (showBattery && !shell?.getBatteryPercent) bindBattery()
   clockTimer = window.setInterval(updateClock, 15000)
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('pagehide', onPageHide)
 })
 
 onBeforeUnmount(() => {
-  if (settingsOpen.value) shell?.setReaderSettingsOpen?.(false)
+  if (menuVisible.value) syncReaderMenu(false)
   if (saveTimer) window.clearTimeout(saveTimer)
   if (guideTimer) window.clearTimeout(guideTimer)
   if (clockTimer) window.clearInterval(clockTimer)
@@ -514,7 +500,7 @@ onBeforeUnmount(() => {
     </Transition>
 
     <Transition name="bar-top">
-      <header v-show="barsVisible && !settingsOpen" class="reader-top">
+      <header v-show="barsVisible" class="reader-top" :class="{ 'is-over-settings': settingsOpen }">
         <div class="top-inner">
           <button class="icon-btn top-back" type="button" :aria-label="t('返回书架')" @click="exit">
             <Icon name="back" :size="19" />
@@ -538,7 +524,14 @@ onBeforeUnmount(() => {
             >
               <Icon name="toc" :size="19" />
             </button>
-            <button class="icon-btn" type="button" :title="t('阅读设置 (S)')" :aria-label="t('阅读设置')" @click="toggleSettings">
+            <button
+              class="icon-btn"
+              type="button"
+              :title="t('阅读设置 (S)')"
+              :aria-label="t('阅读设置')"
+              :aria-expanded="settingsOpen"
+              @click="toggleSettings"
+            >
               <Icon name="settings" :size="19" />
             </button>
           </div>
@@ -559,23 +552,17 @@ onBeforeUnmount(() => {
           </button>
         </nav>
       </Transition>
-      <div class="reader-statusbar">
+      <div v-if="!menuVisible" class="reader-statusbar">
         <span class="status-time" aria-hidden="true">{{ clockText }}</span>
         <div v-if="engineReady" class="status-progress">
           <span v-if="chapterPercent !== undefined">{{ t('本章 {0}', [formatPercent(chapterPercent)]) }}</span>
           <span>{{ t('全书 {0}', [formatPercent(current.percent)]) }}</span>
         </div>
-        <span v-if="showBattery && batteryPercent !== null" class="status-battery" aria-hidden="true">
-          <span class="battery-shell">
-            <span class="battery-fill" :style="{ width: `${batteryPercent}%` }"></span>
-          </span>
-          <span>{{ batteryPercent }}%</span>
-        </span>
       </div>
     </footer>
 
     <Transition name="fade">
-      <div v-if="tocOpen || settingsOpen" class="reader-scrim" :class="{ 'is-clear': settingsOpen }" @click="closePanels"></div>
+      <div v-if="tocOpen || settingsOpen" class="reader-scrim" :class="{ 'is-clear': settingsOpen }" @click="dismissReaderMenu"></div>
     </Transition>
 
     <Transition name="drawer">
@@ -613,14 +600,7 @@ onBeforeUnmount(() => {
     </Transition>
 
     <Transition name="sheet">
-      <section v-if="settingsOpen" class="settings-sheet" aria-labelledby="reader-settings-title">
-        <header class="sheet-head">
-          <h2 id="reader-settings-title" class="sheet-title">{{ t('阅读设置') }}</h2>
-          <button class="icon-btn" type="button" :aria-label="t('关闭设置')" @click="settingsOpen = false">
-            <Icon name="x" :size="18" />
-          </button>
-        </header>
-
+      <section v-if="settingsOpen" class="settings-sheet" :aria-label="t('阅读设置')">
         <div class="sheet-sections" role="group" :aria-label="t('阅读设置')">
           <button
             v-for="section in visibleSettingsSections"
@@ -805,9 +785,10 @@ onBeforeUnmount(() => {
                 <input
                   v-model.number="preferences.prefs.contentWidth"
                   type="range"
-                  min="560"
-                  max="980"
-                  step="20"
+                  :min="READER_WIDTH.min"
+                  :max="READER_WIDTH.max"
+                  :step="READER_WIDTH.step"
+                  :aria-label="t('版心宽度')"
                 />
                 <span class="range-value">{{ preferences.prefs.contentWidth }}</span>
               </div>
@@ -821,7 +802,10 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .reader {
-  --reader-top-inset: env(safe-area-inset-top);
+  --reader-content-top: var(--yejian-reader-content-top, env(safe-area-inset-top));
+  --reader-overlay-top: var(--yejian-reader-overlay-top, env(safe-area-inset-top));
+  --reader-bottom-inset: env(safe-area-inset-bottom);
+  --reader-bottom-overlay-shadow: 0 -8px 28px rgba(0, 0, 0, 0.12);
   position: relative;
   height: 100%;
   width: 100%;
@@ -833,34 +817,23 @@ onBeforeUnmount(() => {
 .reader-surface {
   position: absolute;
   inset: 0;
-  top: var(--reader-top-inset);
+  top: var(--reader-content-top);
   background: var(--reader-bg);
   transition: background 0.3s var(--ease-soft);
 }
 
-/* 底部安全区（手势条/导航栏所在区域）始终铺阅读底色，避免露出系统默认黑色 */
-.reader::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: env(safe-area-inset-bottom);
-  background: var(--reader-bg);
-  pointer-events: none;
-  z-index: 44;
-}
-
 .reader-top {
   position: absolute;
-  top: var(--reader-top-inset);
+  top: var(--reader-overlay-top);
   left: 0;
   right: 0;
   z-index: 50;
-  background: color-mix(in srgb, var(--reader-bg) 82%, transparent);
-  border-bottom: 1px solid var(--reader-line);
-  backdrop-filter: blur(18px) saturate(1.1);
-  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  background: var(--reader-bg);
+}
+
+/* 设置面板打开时，工具栏仍可操作；无遮盖的正文由透明遮罩接管点击。 */
+.reader-top.is-over-settings {
+  z-index: 65;
 }
 
 .top-inner {
@@ -925,19 +898,20 @@ onBeforeUnmount(() => {
 .reader-bottom {
   position: absolute;
   inset-inline: 0;
-  bottom: env(safe-area-inset-bottom);
+  bottom: 0;
   z-index: 50;
   pointer-events: none;
 }
 
 .chapter-nav {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
   display: flex;
   align-items: center;
-  background: color-mix(in srgb, var(--reader-bg) 94%, transparent);
-  border-top: 1px solid var(--reader-line);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.09);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  padding-bottom: var(--reader-bottom-inset);
+  background: var(--reader-bg);
+  box-shadow: var(--reader-bottom-overlay-shadow);
   pointer-events: auto;
 }
 
@@ -966,7 +940,8 @@ onBeforeUnmount(() => {
 }
 
 .reader-statusbar {
-  padding: 4px clamp(12px, 3vw, 30px) 6px;
+  padding: 4px clamp(12px, 3vw, 30px) calc(4px + var(--reader-bottom-inset));
+  background: var(--reader-bg);
   pointer-events: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -990,44 +965,6 @@ onBeforeUnmount(() => {
   font-variant-numeric: tabular-nums;
 }
 
-.status-battery {
-  grid-column: 3;
-  justify-self: end;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.battery-shell {
-  position: relative;
-  width: 17px;
-  height: 9px;
-  border: 1px solid currentColor;
-  border-radius: 2px;
-}
-
-.battery-shell::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: -3px;
-  width: 2px;
-  height: 4px;
-  border-radius: 0 1px 1px 0;
-  background: currentColor;
-  transform: translateY(-50%);
-}
-
-.battery-fill {
-  position: absolute;
-  top: 1px;
-  bottom: 1px;
-  left: 1px;
-  max-width: calc(100% - 2px);
-  border-radius: 1px;
-  background: currentColor;
-}
-
 .reader-scrim {
   position: absolute;
   inset: 0;
@@ -1043,7 +980,7 @@ onBeforeUnmount(() => {
 
 .toc-drawer {
   position: absolute;
-  top: var(--reader-top-inset);
+  top: var(--reader-overlay-top);
   left: 0;
   bottom: 0;
   z-index: 70;
@@ -1145,24 +1082,9 @@ onBeforeUnmount(() => {
   flex-direction: column;
   transform: translateX(-50%);
   background: var(--surface);
-  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   border: 1px solid var(--line);
   border-bottom: 0;
-  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.12);
-}
-
-.sheet-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px clamp(12px, 4vw, 24px) 4px;
-}
-
-.sheet-title {
-  font-family: var(--font-serif);
-  font-size: 19px;
-  font-weight: 600;
-  margin: 0;
+  box-shadow: var(--reader-bottom-overlay-shadow);
 }
 
 .sheet-sections {
@@ -1175,7 +1097,7 @@ onBeforeUnmount(() => {
 
 .sheet-sections button {
   flex: 1;
-  min-height: 40px;
+  min-height: 44px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
@@ -1482,21 +1404,20 @@ onBeforeUnmount(() => {
 .bar-top-leave-active,
 .bar-bottom-enter-active,
 .bar-bottom-leave-active {
-  transition: opacity 0.26s var(--ease-soft), transform 0.3s var(--ease-out);
+  transition: transform 0.3s var(--ease-out);
 }
 
 .bar-top-enter-from,
 .bar-top-leave-to {
-  opacity: 0;
   transform: translateY(-100%);
 }
 
 .bar-bottom-enter-from,
 .bar-bottom-leave-to {
-  opacity: 0;
-  transform: translateY(5px);
+  transform: translateY(100%);
 }
 
+.bar-top-leave-active,
 .bar-bottom-leave-active {
   pointer-events: none;
 }
@@ -1545,11 +1466,6 @@ onBeforeUnmount(() => {
 
   .reader-statusbar {
     font-size: 9px;
-  }
-
-  .battery-shell {
-    width: 14px;
-    height: 8px;
   }
 
   .theme-grid {

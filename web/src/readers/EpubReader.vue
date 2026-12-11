@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ePub, { EpubCFI, type Contents } from 'epubjs'
 import type { Preferences, ReaderProgress, ReadingProgress, TocItem } from '@/types'
-import { readerContentWidth, readerFontStack } from '@/core/preferences'
+import { readerContentWidth, readerFontStack, readerSideGutter } from '@/core/preferences'
 import { resolveTapZone } from '@/core/tap-zones'
 import { percentWithin } from '@/core/reading-progress'
 
@@ -453,6 +453,8 @@ async function createRendition(target?: string) {
     width: '100%',
     height: '100%',
     flow: isScroll() ? 'scrolled' : 'paginated',
+    // 单栏版心的留白由外层统一控制，避免分页引擎再次加半列间距。
+    gap: 0,
     ...(isScroll() ? { manager: 'continuous', overflow: 'scroll' } : {}),
     spread: 'none',
     minSpreadWidth: 100000,
@@ -696,7 +698,11 @@ defineExpose({ next, prev, goTo, goToPercent })
 </script>
 
 <template>
-  <div class="epub-reader" @click="onFrameClick">
+  <div
+    class="epub-reader"
+    :style="{ '--epub-gutter': readerSideGutter(props.settings.contentWidth, 'clamp(16px, 5vw, 58px)') }"
+    @click="onFrameClick"
+  >
     <div
       ref="host"
       class="epub-host"
@@ -709,7 +715,7 @@ defineExpose({ next, prev, goTo, goToPercent })
 .epub-reader {
   position: absolute;
   inset: 0;
-  padding: 10px clamp(16px, 5vw, 58px) 24px;
+  padding: 10px var(--epub-gutter) 24px;
   overflow-anchor: none;
 }
 

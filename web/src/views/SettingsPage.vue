@@ -7,7 +7,7 @@ import { usePreferencesStore } from '@/stores/preferences'
 import { useLibraryStore } from '@/stores/library'
 import { useSyncStore } from '@/stores/sync'
 import { useToastStore } from '@/stores/toast'
-import { READER_FONT_OPTIONS, readerFontStack, THEME_META } from '@/core/preferences'
+import { READER_FONT_OPTIONS, READER_WIDTH, readerFontStack, readerWidthRatio, THEME_META } from '@/core/preferences'
 import { deviceDisplayName } from '@/core/device'
 import { exportLibraryBackup, importLibraryBackup, saveLibraryBackup } from '@/core/backup'
 import { formatBytes } from '@/utils/text'
@@ -51,7 +51,7 @@ const updateHint = computed(() => {
 
 // 排版预览：字号/行距/字体/版心宽度实时映射到预览文字
 const typoPreviewStyle = computed(() => {
-  const ratio = Math.max(0, Math.min(1, (preferences.prefs.contentWidth - 560) / 420))
+  const ratio = readerWidthRatio(preferences.prefs.contentWidth)
   return {
     fontFamily: readerFontStack(preferences.prefs.fontKind),
     fontSize: `${preferences.prefs.fontSize}px`,
@@ -415,7 +415,14 @@ onBeforeUnmount(() => {
             <span class="setting-hint">{{ t('流式文本每行的最大宽度') }}</span>
           </div>
           <div class="range-control">
-            <input v-model.number="preferences.prefs.contentWidth" type="range" min="560" max="980" step="20" />
+            <input
+              v-model.number="preferences.prefs.contentWidth"
+              type="range"
+              :min="READER_WIDTH.min"
+              :max="READER_WIDTH.max"
+              :step="READER_WIDTH.step"
+              :aria-label="t('版心宽度')"
+            />
             <span class="range-value">{{ preferences.prefs.contentWidth }}</span>
           </div>
         </div>

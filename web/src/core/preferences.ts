@@ -6,6 +6,8 @@ export const READER_FONT_OPTIONS = [
   { value: 'system', label: '跟随系统' },
 ] as const
 
+export const READER_WIDTH = { min: 560, max: 1000, step: 20 } as const
+
 const KEY = 'yejian.preferences.v1'
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -19,6 +21,16 @@ export const DEFAULT_PREFERENCES: Preferences = {
   pdfInvert: true,
   comicSpread: false,
   tapGuide: true,
+}
+
+function clampReaderWidth(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.max(READER_WIDTH.min, Math.min(READER_WIDTH.max, value))
+    : DEFAULT_PREFERENCES.contentWidth
+}
+
+export function readerWidthRatio(width: number): number {
+  return (clampReaderWidth(width) - READER_WIDTH.min) / (READER_WIDTH.max - READER_WIDTH.min)
 }
 
 export const THEME_META: Record<
@@ -54,6 +66,7 @@ export function loadPreferences(): Preferences {
     if (!raw) return { ...DEFAULT_PREFERENCES }
     const parsed = JSON.parse(raw) as Partial<Preferences>
     const merged = { ...DEFAULT_PREFERENCES, ...parsed }
+    merged.contentWidth = clampReaderWidth(merged.contentWidth)
     // 旧版本只有应用主题，首次升级时让阅读主题跟随它，避免阅读器突然变成白纸。
     if (!parsed.readerTheme) merged.readerTheme = merged.theme
     return merged
@@ -89,7 +102,15 @@ export function readerFontStack(kind: Preferences['fontKind']): string {
 }
 
 export function readerContentWidth(width: number, gutter = '0px'): string {
-  const ratio = Math.max(0, Math.min(1, (width - 560) / 420))
-  const fraction = 0.72 + ratio * 0.28
-  return `min(calc(${width}px + 2 * ${gutter}), calc(${fraction * 100}% + ${2 * (1 - fraction)} * ${gutter}))`
+  const fraction = 0.72 + readerWidthRatio(width) * 0.28
+  return `min(calc(${clampReaderWidth(width)}px + 2 * ${gutter}), calc(${fraction * 100}% + ${2 * (1 - fraction)} * ${gutter}))`
+}
+
+export function readerSideGutter(width: number, normal: string): string {
+  const wideStart = 800
+  const progress = Math.max(0, (clampReaderWidth(width) - wideStart) / (READER_WIDTH.max - wideStart))
+  const compact = 'clamp(10px, 2.5vw, 14px)'
+  if (progress === 0) return normal
+  if (progress === 1) return compact
+  return `calc(${(1 - progress).toFixed(3)} * ${normal} + ${progress.toFixed(3)} * ${compact})`
 }

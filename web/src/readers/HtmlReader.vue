@@ -3,7 +3,7 @@ import { percentWithin } from '@/core/reading-progress'
 import { captureReadingAnchor, captureReadingOffset, readingRangeAt } from '@/core/reading-anchor'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Preferences, ReaderProgress, ReadingProgress, TocItem } from '@/types'
-import { readerContentWidth, readerFontStack } from '@/core/preferences'
+import { readerContentWidth, readerFontStack, readerSideGutter } from '@/core/preferences'
 import { resolveTapZone } from '@/core/tap-zones'
 
 const props = defineProps<{
@@ -41,7 +41,7 @@ function readerStyle(): string {
   const line = cssVar('--reader-line') || '#ded7c5'
   const accent = cssVar('--reader-accent') || '#3a6252'
   const font = readerFontStack(props.settings.fontKind)
-  const gutter = 'clamp(18px, 6vw, 72px)'
+  const gutter = readerSideGutter(props.settings.contentWidth, 'clamp(18px, 6vw, 72px)')
   const width = readerContentWidth(props.settings.contentWidth, gutter)
 
   return `
