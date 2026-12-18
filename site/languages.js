@@ -16,7 +16,7 @@ const translations = {
     '下载页间', 'Android 7.0 及以上。首次从调试版迁移到正式签名版前，请先导出书库备份。',
     '获取安卓安装包与迁移说明', '适用于 64 位 Windows，可在开始安装前选择语言。', '获取 Windows x64 安装包',
     '页间阅读 · MIT 开源', '反馈问题', '页间阅读', '主导航', '语言', '页间阅读 · 开源本地阅读器',
-    '我还在做其他开源产品', '（仅中文）',
+    '相关项目', '',
   ],
   hi: [
     "सुविधाएँ", "डाउनलोड", "स्क्रीन बदलें, पढ़ते रहें।",
@@ -27,7 +27,7 @@ const translations = {
     'येजियान डाउनलोड करें', 'Android 7.0 या बाद का संस्करण। डीबग बिल्ड से हस्ताक्षरित रिलीज़ पर जाने से पहले लाइब्रेरी का बैकअप निर्यात करें।',
     'Android APK और माइग्रेशन निर्देश', '64-बिट Windows के लिए इंस्टॉलर। इंस्टॉलेशन से पहले भाषा चुनें।', 'Windows x64 इंस्टॉलर डाउनलोड करें',
     'येजियान रीडर · MIT लाइसेंस', 'समस्या की रिपोर्ट करें', 'येजियान रीडर', 'मुख्य नेविगेशन', 'भाषा', 'येजियान रीडर · ओपन-सोर्स रीडर',
-    'मैं दूसरे ओपन-सोर्स प्रोजेक्ट्स पर भी काम करता हूँ', '(केवल चीनी में)',
+    'संबंधित प्रोजेक्ट', '(केवल चीनी में)',
   ],
   pt: [
     "Funcionalidades", "Transferir", "Mude de ecrã. Continue a ler.",
@@ -38,7 +38,7 @@ const translations = {
     'Transferir o Yejian', 'Android 7.0 ou posterior. Exporte uma cópia de segurança antes de migrar da versão de depuração para a versão assinada.',
     'Obter o APK e as instruções de migração', 'Instalador para Windows de 64 bits. Escolha o idioma antes de instalar.', 'Obter o instalador Windows x64',
     'Yejian Reader · Licença MIT', 'Comunicar um problema', 'Yejian Reader', 'Navegação principal', 'Idioma', 'Yejian Reader · Leitor local de código aberto',
-    'Também trabalho noutros projetos de código aberto', '(apenas em chinês)',
+    'Projetos relacionados', '(apenas em chinês)',
   ],
   id: [
     "Fitur", "Unduh", "Ganti layar, lanjut baca.",
@@ -49,7 +49,7 @@ const translations = {
     'Unduh Yejian', 'Android 7.0 atau lebih baru. Ekspor cadangan pustaka sebelum beralih dari versi debug ke rilis bertanda tangan.',
     'Unduh APK dan baca panduan migrasi', 'Pemasang untuk Windows 64-bit. Pilih bahasa sebelum memasang.', 'Unduh pemasang Windows x64',
     'Yejian Reader · Lisensi MIT', 'Laporkan masalah', 'Yejian Reader', 'Navigasi utama', 'Bahasa', 'Yejian Reader · Aplikasi baca lokal bersumber terbuka',
-    'Saya juga mengerjakan proyek sumber terbuka lainnya', '(hanya dalam bahasa Mandarin)',
+    'Proyek terkait', '(hanya dalam bahasa Mandarin)',
   ],
   tr: [
     "Özellikler", "İndir", "Başka bir ekrana geçin, okumaya devam edin.",
@@ -60,7 +60,7 @@ const translations = {
     'Yejian’ı indir', 'Android 7.0 ve üzeri. Hata ayıklama sürümünden imzalı sürüme geçmeden önce kitaplığınızı yedekleyin.',
     'Android APK’sı ve geçiş kılavuzu', '64 bit Windows için yükleyici. Kurulumdan önce dilinizi seçin.', 'Windows x64 yükleyicisini indir',
     'Yejian Reader · MIT lisansı', 'Sorun bildir', 'Yejian Reader', 'Ana gezinme', 'Dil', 'Yejian Reader · Açık kaynaklı yerel okuyucu',
-    'Başka açık kaynak projeler üzerinde de çalışıyorum', '(yalnızca Çince)',
+    'İlgili projeler', '(yalnızca Çince)',
   ],
 }
 
@@ -129,6 +129,10 @@ if (translatedPage) {
   landingKeys.forEach((key, index) => { copy[key] = landingTranslations[language][index] })
   const [starNote, starAction] = starCopy[language]
   Object.assign(copy, { starNote, starAction })
+  if (language === 'zh-CN') {
+    copy.shijian = '事间'
+    document.querySelector('[data-cnotely-link]').href = 'https://cnotely.com/zh/'
+  }
   document.documentElement.lang = language
   document.title = copy.pageTitle
   document.querySelector('meta[name="description"]').content = copy.intro

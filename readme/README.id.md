@@ -130,6 +130,11 @@ Di perangkat lama, buka **Pengaturan → Cadangan pustaka dan progres → Ekspor
 
 Beberapa format memerlukan konversi. Ekspor CAJ ke PDF dengan CAJViewer. PDF dan komik berukuran besar mungkin membutuhkan waktu saat pertama dibuka. EPUB dan PDF yang dilindungi DRM tidak didukung.
 
+## Proyek terkait
+
+- [Cnotely](https://cnotely.com/) · Simpan kutipan dari web, buat kartu belajar, lalu tinjau kembali sesuai jadwal.
+- [Shijian](https://itcwc.github.io/shijian-workbench/) · Atur tugas dan lihat tugas yang sudah selesai di kalender. Tersedia dalam bahasa Mandarin. [GitHub](https://github.com/itcwc/shijian-workbench)
+
 ## Berkontribusi
 
 Laporan masalah dan pull request dipersilakan. Jalankan `npm run build` dan sertakan langkah untuk mengulangi masalah serta format berkasnya.

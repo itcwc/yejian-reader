@@ -177,6 +177,11 @@ Sync order: read the remote manifest → download missing books → merge progre
 - Very large PDFs/comics take time to decode on first open; PDF scroll mode renders lazily by viewport.
 - DRM-protected EPUB/PDF files are not supported.
 
+## Related projects
+
+- [Cnotely](https://cnotely.com/) · Clip passages from the web, turn them into flashcards and review them on a schedule.
+- [Shijian](https://itcwc.github.io/shijian-workbench/) · Organize tasks and see completed work on a calendar. Available in Chinese. [GitHub](https://github.com/itcwc/shijian-workbench)
+
 ## Contributing
 
 Issues and pull requests are welcome. Please make sure `npm run build` passes and include reproduction steps plus the file format involved (no copyrighted content needed).

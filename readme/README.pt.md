@@ -130,6 +130,11 @@ No dispositivo antigo, abra **Definições → Cópia da biblioteca e do progres
 
 Alguns formatos precisam de conversão. Exporte CAJ como PDF no CAJViewer. PDFs e ficheiros de banda desenhada grandes podem demorar a abrir pela primeira vez. EPUB e PDF protegidos por DRM não são suportados.
 
+## Projetos relacionados
+
+- [Cnotely](https://cnotely.com/) · Guarde excertos da web, crie cartões de estudo e reveja-os regularmente.
+- [Shijian](https://itcwc.github.io/shijian-workbench/) · Organize tarefas e consulte as que concluiu no calendário. Disponível em chinês. [GitHub](https://github.com/itcwc/shijian-workbench)
+
 ## Contribuir
 
 São bem-vindos relatórios de problemas e pedidos de integração. Execute `npm run build` e indique os passos para reproduzir o problema e o formato do ficheiro.

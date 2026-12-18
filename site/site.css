@@ -116,6 +116,7 @@ html:lang(zh) .hero h1 { max-width: 16em; }
 .site-footer { border-top: 1px solid var(--line); background: var(--surface); color: var(--ink-soft); font-size: .88rem; }
 .footer-row, .footer-row > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .55rem 1.25rem; }
 .footer-row { padding-block: 1.45rem; }
+.footer-row .related-projects { justify-content: flex-start; gap: .5rem 1rem; }
 
 @media (max-width: 700px) {
   .feature-list, .trust { grid-template-columns: 1fr; }

@@ -130,6 +130,11 @@ Eski cihazda **Ayarlar → Kitaplık ve ilerleme yedeği → Dışa aktar** seç
 
 Bazı biçimleri önce dönüştürmek gerekir. CAJ dosyalarını CAJViewer ile PDF olarak dışa aktarın. Büyük PDF ve çizgi romanlar ilk açılışta zaman alabilir. DRM korumalı EPUB ve PDF dosyaları desteklenmez.
 
+## İlgili projeler
+
+- [Cnotely](https://cnotely.com/) · Web sayfalarından alıntılar kaydedin, çalışma kartları oluşturun ve düzenli olarak tekrar edin.
+- [Shijian](https://itcwc.github.io/shijian-workbench/) · Görevlerinizi düzenleyin ve tamamlananları takvimde görün. Yalnızca Çince olarak sunulur. [GitHub](https://github.com/itcwc/shijian-workbench)
+
 ## Katkıda bulunma
 
 Sorun bildirimleri ve pull request’ler memnuniyetle karşılanır. `npm run build` komutunu çalıştırın, sorunu yeniden oluşturma adımlarını ve dosya biçimini belirtin.

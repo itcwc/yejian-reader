@@ -177,6 +177,11 @@ scripts/         # 构建产物同步到 Android hybrid 目录
 - 大体积 PDF / 漫画首次打开需要解码时间；PDF 滚动模式按可视区域懒渲染。
 - 加密 EPUB（DRM）、加密 PDF 不在支持范围内。
 
+## 相关项目
+
+- [Cnotely](https://cnotely.com/zh/) · 摘录网页，整理成笔记和复习卡片，按计划回顾。
+- [事间](https://itcwc.github.io/shijian-workbench/) · 记录待办，在月历里回顾已完成的任务。 [GitHub](https://github.com/itcwc/shijian-workbench)
+
 ## 参与贡献
 
 欢迎 Issue 与 Pull Request。提交前请确保 `npm run build` 通过，并尽量附上复现步骤与样例文件格式（无需上传受版权保护的正文）。
