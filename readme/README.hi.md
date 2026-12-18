@@ -133,7 +133,7 @@ location ^~ /dav/ {
 ## संबंधित प्रोजेक्ट
 
 - [Cnotely](https://cnotely.com/) · वेब से अंश सहेजें, उनसे फ़्लैशकार्ड बनाएँ और तय समय पर दोहराएँ।
-- [Shijian](https://itcwc.github.io/shijian-workbench/) · काम की सूची बनाएँ और कैलेंडर में पूरे किए गए काम देखें। केवल चीनी में उपलब्ध है। [GitHub](https://github.com/itcwc/shijian-workbench)
+- [Shijian](https://itcwc.github.io/shijian-workbench/en/) · काम की सूची बनाएँ और कैलेंडर में पूरे किए गए काम देखें। [GitHub](https://github.com/itcwc/shijian-workbench)
 
 ## योगदान
 

@@ -133,7 +133,7 @@ Alguns formatos precisam de conversão. Exporte CAJ como PDF no CAJViewer. PDFs 
 ## Projetos relacionados
 
 - [Cnotely](https://cnotely.com/) · Guarde excertos da web, crie cartões de estudo e reveja-os regularmente.
-- [Shijian](https://itcwc.github.io/shijian-workbench/) · Organize tarefas e consulte as que concluiu no calendário. Disponível em chinês. [GitHub](https://github.com/itcwc/shijian-workbench)
+- [Shijian](https://itcwc.github.io/shijian-workbench/en/) · Organize tarefas e consulte as que concluiu no calendário. [GitHub](https://github.com/itcwc/shijian-workbench)
 
 ## Contribuir
 

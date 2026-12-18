@@ -133,7 +133,7 @@ Beberapa format memerlukan konversi. Ekspor CAJ ke PDF dengan CAJViewer. PDF dan
 ## Proyek terkait
 
 - [Cnotely](https://cnotely.com/) · Simpan kutipan dari web, buat kartu belajar, lalu tinjau kembali sesuai jadwal.
-- [Shijian](https://itcwc.github.io/shijian-workbench/) · Atur tugas dan lihat tugas yang sudah selesai di kalender. Tersedia dalam bahasa Mandarin. [GitHub](https://github.com/itcwc/shijian-workbench)
+- [Shijian](https://itcwc.github.io/shijian-workbench/en/) · Atur tugas dan lihat tugas yang sudah selesai di kalender. [GitHub](https://github.com/itcwc/shijian-workbench)
 
 ## Berkontribusi
 

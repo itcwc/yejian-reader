@@ -180,7 +180,7 @@ Sync order: read the remote manifest → download missing books → merge progre
 ## Related projects
 
 - [Cnotely](https://cnotely.com/) · Clip passages from the web, turn them into flashcards and review them on a schedule.
-- [Shijian](https://itcwc.github.io/shijian-workbench/) · Organize tasks and see completed work on a calendar. Available in Chinese. [GitHub](https://github.com/itcwc/shijian-workbench)
+- [Shijian](https://itcwc.github.io/shijian-workbench/en/) · Organize tasks and see completed work on a calendar. [GitHub](https://github.com/itcwc/shijian-workbench)
 
 ## Contributing
 

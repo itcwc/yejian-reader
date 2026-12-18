@@ -133,7 +133,7 @@ Bazı biçimleri önce dönüştürmek gerekir. CAJ dosyalarını CAJViewer ile 
 ## İlgili projeler
 
 - [Cnotely](https://cnotely.com/) · Web sayfalarından alıntılar kaydedin, çalışma kartları oluşturun ve düzenli olarak tekrar edin.
-- [Shijian](https://itcwc.github.io/shijian-workbench/) · Görevlerinizi düzenleyin ve tamamlananları takvimde görün. Yalnızca Çince olarak sunulur. [GitHub](https://github.com/itcwc/shijian-workbench)
+- [Shijian](https://itcwc.github.io/shijian-workbench/en/) · Görevlerinizi düzenleyin ve tamamlananları takvimde görün. [GitHub](https://github.com/itcwc/shijian-workbench)
 
 ## Katkıda bulunma
 
