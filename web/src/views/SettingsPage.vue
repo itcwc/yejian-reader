@@ -2,6 +2,7 @@
 import { isLocale, LANGUAGES, locale, setLocale, t } from '@/core/i18n'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import Icon from '@/components/Icon.vue'
+import WebsiteLink from '@/components/WebsiteLink.vue'
 import FormatMatrix from '@/components/FormatMatrix.vue'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useLibraryStore } from '@/stores/library'
@@ -510,10 +511,11 @@ onBeforeUnmount(() => {
 
         <div class="about-mark">
           <span class="about-seal" aria-hidden="true">{{ t('页') }}</span>
-          <div>
+          <div class="about-brand">
             <h3 class="about-name">{{ t('页间') }}</h3>
             <p class="about-tagline">{{ t('多设备阅读器 · 本地优先') }}</p>
           </div>
+          <WebsiteLink class="about-site" />
         </div>
 
         <dl class="about-list">
@@ -1159,8 +1161,25 @@ onBeforeUnmount(() => {
   margin-top: 18px;
 }
 
+.about-brand { min-width: 0; overflow-wrap: anywhere; }
+
+.about-site {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  min-height: 36px;
+  color: var(--accent);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.about-site:hover { text-decoration: underline; text-underline-offset: 4px; }
+
 .about-seal {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
   width: 44px;
   height: 48px;

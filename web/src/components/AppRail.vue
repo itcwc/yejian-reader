@@ -2,6 +2,7 @@
 import { t } from '@/core/i18n'
 import { useRoute } from 'vue-router'
 import Icon from './Icon.vue'
+import WebsiteLink from './WebsiteLink.vue'
 
 const route = useRoute()
 const appVersion = __APP_VERSION__
@@ -41,6 +42,7 @@ function isActive(to: string) {
     </nav>
 
     <div class="rail-foot">
+      <WebsiteLink class="rail-item rail-item-foot rail-website" />
       <RouterLink
         to="/settings"
         class="rail-item rail-item-foot"
@@ -186,6 +188,20 @@ function isActive(to: string) {
 
 .rail-item-foot {
   width: 58px;
+}
+
+.rail-website {
+  height: 48px;
+  font-size: 10.5px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (max-height: 555px) {
+  .rail { padding-block: 12px; overflow-y: auto; }
+  .rail-nav { margin-top: 12px; gap: 4px; }
+  .rail-item { height: 46px; }
+  .rail-foot { gap: 5px; }
 }
 
 .rail-version {
