@@ -132,7 +132,7 @@ if (translatedPage) {
   if (language === 'zh-CN') {
     copy.shijian = '事间'
     const shijian = document.querySelector('[data-shijian-link]')
-    shijian.href = 'https://itcwc.github.io/shijian-workbench/'
+    shijian.href = 'https://itcwc.github.io/shijian-workbench/zh/'
     shijian.hreflang = 'zh-CN'
     document.querySelector('[data-cnotely-link]').href = 'https://cnotely.com/zh/'
   }

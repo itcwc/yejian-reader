@@ -180,7 +180,7 @@ scripts/         # 构建产物同步到 Android hybrid 目录
 ## 相关项目
 
 - [Cnotely](https://cnotely.com/zh/) · 摘录网页，整理成笔记和复习卡片，按计划回顾。
-- [事间](https://itcwc.github.io/shijian-workbench/) · 记录待办，在月历里回顾已完成的任务。 [GitHub](https://github.com/itcwc/shijian-workbench)
+- [事间](https://itcwc.github.io/shijian-workbench/zh/) · 记录待办，在月历里回顾已完成的任务。 [GitHub](https://github.com/itcwc/shijian-workbench)
 
 ## 参与贡献
 
