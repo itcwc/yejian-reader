@@ -52,7 +52,7 @@
 
 在 [Releases](https://github.com/itcwc/yejian-reader/releases) 获取：
 
-- **Windows**：`yejian-v0.1.24-windows-x64.exe`（NSIS 安装包，安装后应用名为「页间阅读」）
+- **Windows** 使用 `Yejian-Setup-<版本号>-x64.exe`。安装时可从六种语言中选择首次启动的界面语言。选择中文时快捷方式名为「页间阅读」，其他语言显示「Yejian」。升级会保留应用内已有的语言偏好。
 - **Android**：`yejian-v0.1.24-android.apk`（Release 签名，允许「未知来源」后可直接安装）
 
 APK 由 CI 使用原生 WebView 壳构建，离线书库与阅读功能完整；需要自定义包名、签名或上架应用商店时，用 HBuilderX 导入 `android-uniapp` 自行打包。

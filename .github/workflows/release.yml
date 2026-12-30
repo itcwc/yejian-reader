@@ -92,7 +92,7 @@ jobs:
         run: |
           $version = node -p "require('./package.json').version"
           $tag = "v$version"
-          $installer = "yejian-v${version}-windows-x64.exe"
+          $installer = "Yejian-Setup-${version}-x64.exe"
           gh release upload $tag "release/$installer" "release/$installer.blockmap" "release/latest.yml" --clobber
           exit $LASTEXITCODE
 

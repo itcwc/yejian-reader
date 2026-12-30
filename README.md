@@ -52,7 +52,7 @@ On Android, choose a language on first launch. You can change it later in **Sett
 
 Grab the latest build from [Releases](https://github.com/itcwc/yejian-reader/releases):
 
-- **Windows**: `yejian-v0.1.24-windows-x64.exe` (NSIS installer; the installed app is named 页间阅读)
+- **Windows** — `Yejian-Setup-<version>-x64.exe`. Choose one of six languages during setup. This sets the initial app language and names the shortcuts **页间阅读** for Chinese or **Yejian** for other languages. Existing language preferences are preserved.
 - **Android**: `yejian-v0.1.24-android.apk` (release-signed, sideload after allowing unknown sources)
 
 The APK is built in CI with a native WebView shell and includes the full offline reader. To ship your own package name, signing key or store listing, import `android-uniapp` in HBuilderX and build it yourself.

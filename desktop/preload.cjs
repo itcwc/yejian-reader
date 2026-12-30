@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron')
 const { version } = require('../package.json')
 
 contextBridge.exposeInMainWorld('yejian', {
+  installLocale: process.argv.find(arg => arg.startsWith('--install-locale='))?.split('=')[1],
   platform: 'desktop',
   os: process.platform,
   version,

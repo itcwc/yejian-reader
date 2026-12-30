@@ -9,10 +9,13 @@ import './styles/base.css'
 
 const url = new URL(window.location.href)
 const language = url.searchParams.get('lang')
+const installLocale = window.yejian?.installLocale
 const theme = url.searchParams.get('theme')
 if (isLocale(language)) {
   setLocale(language)
   url.searchParams.delete('lang')
+} else if (!hasSelectedLocale.value && isLocale(installLocale)) {
+  setLocale(installLocale)
 } else if (import.meta.env.MODE === 'pages' && !hasSelectedLocale.value) {
   setLocale('en')
 }

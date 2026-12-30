@@ -2,6 +2,13 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 与 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.1.33] - 2026-12-30
+
+### Changed
+
+- Windows 安装向导、桌面和开始菜单快捷方式按安装语言显示「页间阅读」或「Yejian」。首次启动沿用安装语言，升级保留应用内已有的语言设置。
+- Windows 安装包采用 `Yejian-Setup-<版本号>-x64.exe` 命名，更新清单同步使用新文件名。
+
 ## [0.1.32] - 2026-12-11
 
 ### Fixed

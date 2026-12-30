@@ -38,6 +38,7 @@ interface Window {
   }
   __yejianBackupChosen?: (status: string) => void
   yejian?: {
+    installLocale?: string
     platform: 'desktop'
     os?: string
     version: string

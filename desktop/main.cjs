@@ -5,6 +5,7 @@ const { autoUpdater } = require('electron-updater')
 const http = require('node:http')
 const https = require('node:https')
 const path = require('node:path')
+const { readFileSync } = require('node:fs')
 
 const TITLEBAR_HEIGHT = 36
 const THEME_BACKGROUND = {
@@ -181,6 +182,16 @@ function setupUpdater() {
   }, 6000)
 }
 
+function installLanguageArgs() {
+  if (!app.isPackaged || process.platform !== 'win32') return []
+  try {
+    const locale = readFileSync(path.join(process.resourcesPath, 'install-locale'), 'utf8').trim()
+    return ['zh-CN', 'en', 'hi', 'pt', 'id', 'tr'].includes(locale) ? ['--install-locale=' + locale] : []
+  } catch {
+    return [] // Unpacked builds and older installations have no installer hint.
+  }
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1320,
@@ -202,6 +213,7 @@ function createWindow() {
       : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
+      additionalArguments: installLanguageArgs(),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
